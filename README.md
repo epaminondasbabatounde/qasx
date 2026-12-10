@@ -32,6 +32,17 @@ Le bouton **★ Proposition Foundation** (en haut à droite) ouvre le panneau de
 - Pendant ces deux présentations : ⏸ Pause / ▶ Lecture (ou Espace), ◀ et Suivant ▶ (ou ← →), les points pour sauter à une étape, ⛶ pour le plein écran, Échap ou ✕ Quitter pour sortir. Chaque étape dure le temps de lire son texte (environ 3 mots par seconde, réglable avec `MOTS_PAR_SECONDE` dans `proposition.js`).
 - **Simulation détaillée de la saison** : la simulation détaillée en 6 onglets (Format, Calendrier, Classements, Playoffs et finales, Déplacements, Finances). Le bouton « ▶ Voir cette saison sur la carte » lance l'animation de la catégorie affichée, et « Tirer d'autres scores » refait un tirage. Lien direct : `index.html#simulation`.
 
+### Format alternatif : plateaux régionaux (optionnel)
+
+Le panneau propose un **troisième bouton**, « Format alternatif : plateaux régionaux ». C'est une autre façon d'organiser la compétition pour réduire les coûts ; elle n'a pas été décidée en réunion.
+
+- 8 poules de 3 ou 4 clubs voisins, regroupées en 4 zones.
+- Le week-end, une poule se retrouve chez l'un de ses clubs : 2 rencontres le samedi, 2 le dimanche (filles puis garçons, sur un seul terrain). Un club ne fait qu'un trajet pour tout le week-end.
+- Calendrier : septembre, 3 plateaux de poule ; octobre, 2 week-ends inter-poules ; novembre, tournoi de zone ; décembre, Final Four au centre du pays (Dassa-Zoumè, hypothèse).
+- Les boutons U13, U16 et U18 animent la saison sur la carte. « Comparer avec le format de la réunion » ouvre l'onglet **Comparer les 2 formats** (km, nuits, coûts, matchs). Dans les tableaux, le sélecteur en haut passe d'un format à l'autre.
+- Les deux formats comptent maintenant l'**hébergement** (`nuitClub`, 150 000 FCFA par nuit et par club, hypothèse) : départs la veille, et week-ends de plateau quand le club vient de loin. Les clubs proches rentrent dormir chez eux si c'est moins cher.
+- Poules, zones et lieu du Final Four : `proposition-data.js`, partie `simulation.formatB`. Liens directs : `index.html#saison-U13-plateaux` (ou U16, U18).
+
 ### Explorer la répartition
 
 - Filtre Nord + Sud / Conférence Nord / Conférence Sud, avec le décompte des places (15 et 15).

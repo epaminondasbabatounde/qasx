@@ -201,7 +201,7 @@
 
   /* ---------- Construction du récit d'une saison ---------- */
   function programme(cat) {
-    const sim = SIM.simuler(cat);
+    const sim = SIM.simuler(cat, "A");
     const G = sim.parGenre, GENRES = sim.genres;
     const km = (m) => [m.dom, m.ext].reduce((n, t) => n + (EQ[t].commune === m.lieu ? 0 : SIM.kmRoute(EQ[t].coords, coords(m.lieu))), 0);
     const regulG = (g) => sim.matchs.filter((m) => m.genre === g && (m.phase === "Division" || m.phase === "Conférence"));
@@ -303,12 +303,95 @@
     };
   }
 
-  function lancer(cat) { PROP.lancer(programme(cat)); }
+  /* ---------- Récit du format alternatif « plateaux régionaux » ---------- */
+  function programmeB(cat) {
+    const sim = SIM.simuler(cat, "B");
+    const G = sim.parGenre, GENRES = sim.genres, B = S.formatB;
+    const km = (m) => [m.dom, m.ext].reduce((n, t) => n + (EQ[t].commune === m.lieu ? 0 : SIM.kmRoute(EQ[t].coords, coords(m.lieu))), 0);
+    const ZCOUL = ["#7c3aed", "#d97706", "#db2777", "#0891b2"];
+    const zoneDe = {}; B.zones.forEach(([z, a, b], i) => [a, b].forEach((p) => (zoneDe[p] = i)));
+    const bil = SIM.bilan(sim);
+    const steps = [], tous = [];
+    steps.push({
+      titre: `Format plateaux · saison ${cat} en un coup d'œil`, conf: "Tous", communes: tous,
+      texte: `**Format alternatif**, pensé pour **réduire les déplacements**. Au lieu d'un trajet pour chaque match, **les clubs voisins se retrouvent au même endroit pour tout le week-end** (un « plateau ») : 2 rencontres le samedi, 2 le dimanche, filles puis garçons, sur le seul terrain du club hôte. **${sim.matchs.length} matchs** du ${SIM.fmtDate(sim.debut)} au ${SIM.fmtDate(sim.fin)}, sur 7 week-ends seulement. Les scores sont tirés au hasard.`,
+    });
+    steps.push({
+      titre: "8 poules de clubs voisins, 4 zones", conf: "Tous", communes: tous, extra: 2,
+      texte: B.zones.map(([z, a, b]) => `**${z}** : ${[a, b].map((p) => `${p.replace("Poule ", "")} (${[...new Set(sim.poules.find((x) => x.nom === p).equipes.map(ville))].join(", ")})`).join(" et ")}.`).join(" "),
+      anim: () => anneaux(sim.poules.flatMap((p) => p.equipes.map((n) => ({ commune: EQ[n].commune, couleur: ZCOUL[zoneDe[p.nom]] })))),
+    });
+    const parJour = {};
+    sim.rencontres.forEach((r) => (parJour[r.date.toDateString()] ||= { date: r.date, phase: r.phase, rs: [] }).rs.push(r));
+    Object.values(parJour).sort((a, b) => a.date - b.date).forEach((j) => {
+      const items = j.rs.slice().sort((a, b) => a.minute - b.minute);
+      const hotes = [...new Set(items.map((r) => r.villeLieu))];
+      const dim = j.date.getDay() === 0;
+      const total = items.filter((r) => !r.surPlace).reduce((a, r) => a + km(r), 0) * 2;
+      const mois = j.phase === "Poules" ? "Septembre · Plateaux de poule" : "Octobre · Plateaux inter-poules";
+      steps.push({
+        titre: `${mois} · ${SIM.fmtDate(j.date).replace(/ \d{4}$/, "")}`, conf: "Tous", communes: tous, padBas: 210,
+        extra: dureeSequence(items.length, "saison"),
+        texte: dim
+          ? `Deuxième jour des plateaux : **${items.length} rencontres** (${items.length * 2} matchs) dans les mêmes villes. Les clubs venus de loin ont **dormi sur place**, les clubs proches sont rentrés chez eux et reviennent : pas de nouveau long trajet.`
+          : `**${hotes.length} plateaux** ce week-end, à ${hotes.join(", ")}. **${items.length} rencontres** (${items.length * 2} matchs) aujourd'hui. Chaque club fait **un seul trajet** pour ses 2 rencontres du week-end : **${fmt(total)} km** aller-retour pour toute la ligue aujourd'hui.`,
+        anim: () => sequence(items, "saison"),
+      });
+    });
+    const qual = GENRES.flatMap((g) => G[g].tables.flatMap((t) => t.lignes.slice(0, 2).map((l, r) => ({ g, n: l.nom, poule: t.div.nom, r: r + 1 }))));
+    steps.push({
+      titre: "Fin des plateaux : les qualifiés", conf: "Tous", communes: [...new Set(qual.map((q) => EQ[q.n].commune))], extra: 2,
+      texte: `Les **2 premiers de chaque poule** vont au tournoi de leur zone, chez les filles et chez les garçons. **Filles** : ${qual.filter((q) => q.g === "Filles").map((q) => joli(q.n)).join(", ")}. **Garçons** : ${qual.filter((q) => q.g === "Garçons").map((q) => joli(q.n)).join(", ")}.`,
+      anim: () => anneaux([...new Map(qual.map((q) => [q.n, q])).values()].map((q) => ({ commune: EQ[q.n].commune, couleur: ZCOUL[zoneDe[q.poule]] })), "is-q"),
+    });
+    const zSam = affiches(GENRES.flatMap((g) => G[g].zones.flatMap((z) => z.semis)));
+    const zDim = affiches(GENRES.flatMap((g) => G[g].zones.flatMap((z) => [z.pf, z.finale])));
+    steps.push({
+      titre: `Novembre · Tournois de zone, demi-finales (${jour(zSam[0].date)})`, conf: "Tous", padBas: 210,
+      communes: [...new Set(zSam.flatMap((m) => [EQ[m.dom].commune, EQ[m.ext].commune]))], extra: dureeSequence(zSam.length, "playoffs"),
+      texte: `Chaque zone joue son tournoi sur un week-end, chez le club le plus central : ${G.Filles.zones.map((z) => `${z.nom.replace("Zone ", "")} à ${z.finale.villeLieu}`).join(", ")}. Demi-finales le samedi.`,
+      anim: () => sequence(zSam, "playoffs", { scores: true }),
+    });
+    steps.push({
+      titre: `Novembre · Tournois de zone, finales (${jour(zDim[0].date)})`, conf: "Tous", padBas: 210,
+      communes: [...new Set(zDim.flatMap((m) => [m.lieu]))], extra: dureeSequence(zDim.length, "playoffs"),
+      texte: `Les clubs sont restés sur place. 3es places le matin, **finales de zone** l'après-midi. Vainqueurs : filles ${G.Filles.zones.map((z) => joli(z.champion)).join(", ")} ; garçons ${G["Garçons"].zones.map((z) => joli(z.champion)).join(", ")}.`,
+      anim: () => sequence(zDim, "playoffs", { scores: true }),
+    });
+    const lieu = byId[B.finalFourLieu].nom;
+    const ffSam = affiches(GENRES.flatMap((g) => [G[g].ff.d1, G[g].ff.d2]));
+    const ffDim = affiches(GENRES.flatMap((g) => [G[g].ff.pf, G[g].ff.fin]));
+    steps.push({
+      titre: `Décembre · Final Four à ${lieu} (${jour(ffSam[0].date)})`, conf: "Tous", padBas: 210,
+      communes: [...new Set(ffSam.flatMap((m) => [EQ[m.dom].commune, EQ[m.ext].commune]).concat(B.finalFourLieu))], extra: dureeSequence(ffSam.length, "finale"),
+      texte: `Les 4 vainqueurs de zone, filles et garçons, au **centre du pays** pour réduire les trajets. Demi-finales le samedi : ${GENRES.flatMap((g) => [G[g].ff.d1, G[g].ff.d2]).sort((a, b) => a.minute - b.minute).map((m) => `${m.heure} ${m.genre.toLowerCase()} ${joli(m.dom)} - ${joli(m.ext)}`).join(" ; ")}.`,
+      anim: () => sequence(ffSam, "finale", { scores: true, epaisseur: 3.8, courbure: 0.28 }),
+    });
+    steps.push({
+      titre: `Décembre · Finales nationales (${jour(ffDim[0].date)})`, conf: "Tous", padBas: 210, communes: [B.finalFourLieu], maxZoom: 9,
+      extra: dureeSequence(ffDim.length, "finale"),
+      texte: `3es places le matin, **finales** l'après-midi : ${GENRES.map((g) => `${G[g].ff.fin.heure} ${g.toLowerCase()} ${joli(G[g].ff.fin.dom)} - ${joli(G[g].ff.fin.ext)}`).join(" ; ")}.`,
+      anim: () => sequence(ffDim, "finale", { scores: true, epaisseur: 4.2, courbure: 0.28 }),
+    });
+    const cF = G.Filles.champion, cG = G["Garçons"].champion;
+    steps.push({
+      titre: `Champions ${cat} : ${joli(cF)} et ${joli(cG)}`, conf: "Tous", communes: [...new Set([EQ[cF].commune, EQ[cG].commune])], extra: 2, maxZoom: 8,
+      texte: `Filles : **${joli(cF)}** (${ville(cF)}) ; garçons : **${joli(cG)}** (${ville(cG)}). Avec ce format, les clubs parcourent environ **${fmt(bil.kmTot)} km** sur la saison, et ${bil.solde < 0 ? `il manque environ **${fmt(-bil.solde)} FCFA**` : `il reste **${fmt(bil.solde)} FCFA**`} aux clubs (3 catégories) après transport et hébergement. Le détail et la comparaison avec le format de la réunion sont dans les tableaux, onglet **Comparer les 2 formats**.`,
+      anim: () => anneaux([{ commune: EQ[cF].commune, couleur: "#db2777", label: `🏆 Championnes ${esc(cat)} filles` }, { commune: EQ[cG].commune, couleur: "#f0a630", label: `🏆 Champions ${esc(cat)} garçons` }], "is-champ"),
+    });
+    return {
+      steps,
+      intro: { kicker: `Format plateaux · saison ${cat} · filles et garçons`, titre: "Moins de route, autant de basket", sousTitre: `30 clubs en 8 poules de voisins, ${sim.matchs.length} matchs sur 7 week-ends` },
+      onEnd: () => { layer.clearLayers(); document.body.classList.remove("sim-scores"); },
+    };
+  }
+
+  function lancer(cat, fmt) { PROP.lancer(fmt === "B" ? programmeB(cat) : programme(cat)); }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-saison]");
-    if (b) { e.preventDefault(); SIM.fermer(); lancer(b.dataset.saison); }
+    if (b) { e.preventDefault(); SIM.fermer(); lancer(b.dataset.saison, b.dataset.fmt); }
   });
-  window.TSIMAP_SAISON = { lancer, programme };
-  const h = location.hash.match(/^#saison-(U1[368])$/);
-  if (h) setTimeout(() => lancer(h[1]), 600);
+  window.TSIMAP_SAISON = { lancer, programme, programmeB };
+  const h = location.hash.match(/^#saison-(U1[368])(-plateaux)?$/);
+  if (h) setTimeout(() => lancer(h[1], h[2] ? "B" : "A"), 600);
 })();

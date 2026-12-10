@@ -183,6 +183,33 @@ window.TSIMAP_PROPOSITION = {
       "Sud-Ouest":  ["TOHOSSOU KINGS", "XEVIOSO ARTISANS", "SAKPATA EARTHSHAKERS", "DAMBALLAH WISDOM", "MONO MARINERS", "AGBÉ TIDES", "MAWU SUNRAYS", "LISSA RAINBOWS"],
       "Sud-Est":    ["NOKOUÉ FISHERS", "GLETI SCHOLARS", "OLOKUN DEPTHS", "OUÉMÉ CURRENTS", "OSUN HEALERS", "NAÉTÉ PEARLS", "YEWA GUARDIANS"],
     },
+    nuitClub: 150000,                 // FCFA par nuit pour un club en déplacement (filles + garçons + staff, environ 30 personnes) (hypothèse)
+
+    /* FORMAT ALTERNATIF « plateaux régionaux » (proposition pour réduire les coûts, non décidé en réunion).
+     * Les clubs proches forment des poules de 3 ou 4. Chaque week-end, une poule se retrouve chez un de ses clubs :
+     * 2 rencontres le samedi, 2 le dimanche (filles puis garçons), sur le seul terrain du lieu.
+     * Un seul trajet par week-end au lieu d'un par match. */
+    formatB: {
+      poules: {
+        "Poule Atacora":          ["PENDJARI RANGERS", "AZIZA HUNTERS", "OYA STORMS"],
+        "Poule Donga":            ["ESU TRICKSTERS", "KOKOU BRAVES", "LOKO ROOTS"],
+        "Poule Alibori-Borgou":   ["SOTA RIDERS", "MÉKROU FALLS", "ORI DESTINIES", "OKPARA RAPIDS"],
+        "Poule Borgou-Collines":  ["ORUNMILA STARS", "IBEJI YOUTH", "OBATALA TITANS", "OGUN WARRIORS"],
+        "Poule Zou-Collines":     ["GBADU DANCERS", "TOHOSSOU KINGS", "XEVIOSO ARTISANS", "SAKPATA EARTHSHAKERS"],
+        "Poule Mono-Couffo":      ["DAMBALLAH WISDOM", "MONO MARINERS", "AGBÉ TIDES", "LISSA RAINBOWS"],
+        "Poule Littoral":         ["MAWU SUNRAYS", "NOKOUÉ FISHERS", "GLETI SCHOLARS", "OLOKUN DEPTHS"],
+        "Poule Ouémé-Plateau":    ["OUÉMÉ CURRENTS", "OSUN HEALERS", "NAÉTÉ PEARLS", "YEWA GUARDIANS"],
+      },
+      // Deux poules voisines forment une zone : matchs inter-poules en octobre, tournoi de zone en novembre
+      zones: [
+        ["Zone Nord-Ouest", "Poule Atacora", "Poule Donga"],
+        ["Zone Nord-Est", "Poule Alibori-Borgou", "Poule Borgou-Collines"],
+        ["Zone Centre-Sud-Ouest", "Poule Zou-Collines", "Poule Mono-Couffo"],
+        ["Zone Sud-Est", "Poule Littoral", "Poule Ouémé-Plateau"],
+      ],
+      finalFourLieu: "dassa-zoume",     // lieu central (hypothèse : terrain à valider)
+    },
+
     // Saison 2027-2028 par catégorie : 4 mois (division, conférence, playoffs, Final Four).
     // finale = période dans laquelle se joue le Final Four.
     categories: {
