@@ -426,3 +426,148 @@ body.printing .map-hint { display: none !important; }
 @media (max-width: 760px) { .dep-card { width: calc(100% - 32px); max-height: 45%; top: auto; bottom: 16px; } .map-hint { white-space: normal; width: 80%; text-align: center; } }
 .map-hint { top: auto; bottom: 28px; }
 #tout-afficher[aria-pressed="true"] { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+
+/* ============ Proposition réunion (proposition.js) ============ */
+.prop-btn { font-weight: 600; }
+.prop-panel {
+  position: absolute; top: 12px; left: 12px; z-index: 1001; width: 360px; max-height: calc(100% - 24px);
+  display: flex; flex-direction: column; background: var(--bg); border-radius: var(--radius); box-shadow: var(--shadow); font-size: 13px;
+}
+.prop-panel[hidden] { display: none; }
+.prop-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 12px 14px 8px; border-bottom: 1px solid var(--line); }
+.prop-head b { font-size: 15px; display: block; }
+.prop-head small { color: var(--muted); }
+.prop-seg { margin: 10px 14px 4px; }
+.prop-seg button { border: 0; background: none; padding: 6px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+.prop-count { margin: 6px 14px 0; }
+.prop-count-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+.prop-count-top span { color: var(--muted); }
+.prop-count-top span b { color: var(--text); }
+.prop-bar { display: flex; height: 7px; border-radius: 99px; background: var(--panel); overflow: hidden; }
+.prop-tabs { display: flex; gap: 4px; margin: 10px 14px 0; border-bottom: 1px solid var(--line); }
+.prop-tabs button { border: 0; background: none; padding: 6px 8px; cursor: pointer; font-size: 13px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.prop-tabs button[aria-selected="true"] { color: var(--text); font-weight: 600; border-color: var(--accent); }
+.prop-body { overflow-y: auto; padding: 4px 14px 10px; flex: 1; min-height: 80px; }
+.prop-conf { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.prop-dep { margin-bottom: 6px; }
+.prop-dep-h { display: flex; align-items: center; gap: 6px; font-weight: 600; padding: 4px 0; }
+.prop-dep-h .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.prop-dep-h .muted { margin-left: auto; font-size: 12px; }
+.prop-row { display: flex; align-items: flex-start; gap: 8px; width: 100%; text-align: left; border: 1px solid transparent; background: none; border-radius: 8px; padding: 5px 6px; cursor: pointer; font: inherit; color: inherit; }
+.prop-row:hover { background: var(--accent-soft); border-color: #fed7c3; }
+.prop-row-txt { display: flex; flex-direction: column; min-width: 0; }
+.prop-row-txt b { font-weight: 500; }
+.prop-row-txt small { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 290px; }
+.prop-pill { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--c); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; margin-top: 1px; }
+.prop-list { margin: 4px 0 8px; padding-left: 18px; }
+.prop-list li { margin: 4px 0; line-height: 1.4; }
+.prop-foot { border-top: 1px solid var(--line); padding: 8px 14px 10px; display: flex; flex-direction: column; gap: 6px; }
+.prop-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11.5px; color: var(--muted); }
+.prop-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.prop-legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); display: inline-block; }
+.prop-legend i.line { width: 16px; height: 0; border-radius: 0; border-top: 3px dotted #6b6b66; background: none; }
+.prop-foot .check { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+
+/* Marqueurs */
+.prop-mk { position: relative; width: 26px; height: 26px; }
+.prop-dot {
+  position: absolute; inset: 0; border-radius: 50%; background: var(--c); color: #fff; border: 3px solid #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,.35); display: grid; place-items: center; font-size: 12px; font-weight: 700;
+}
+.prop-a-creer .prop-dot { background: #fff; color: var(--c); border: 3px dashed var(--c); }
+.prop-lbl {
+  position: absolute; left: 30px; top: 50%; transform: translateY(-50%); white-space: nowrap; pointer-events: none;
+  background: rgba(255,255,255,.94); border-left: 3px solid var(--c); border-radius: 4px; padding: 1px 6px; line-height: 1.2;
+  box-shadow: 0 1px 3px rgba(0,0,0,.2); display: flex; flex-direction: column;
+}
+.prop-lbl b { font-size: 11.5px; }
+.prop-lbl small { font-size: 10.5px; color: var(--muted); }
+.prop-club { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+#map.prop-fade .leaflet-marker-pane, #map.prop-fade .leaflet-overlay-pane { opacity: .3; }
+body.prop-on .legend.only-2d, body.prop-on #hint, body.prop-on #dep-card { display: none !important; }
+body.printing .prop-panel { max-height: none; }
+@media (max-width: 820px) {
+  .prop-panel { width: calc(100% - 24px); top: auto; bottom: 12px; max-height: 55%; }
+  .prop-lbl small { display: none; }
+}
+
+/* Étiquettes : en vue pays, seulement le nom d'équipe (plus compact) */
+#map.prop-compact .prop-lbl small { display: none; }
+#map.prop-compact .prop-lbl b { font-size: 10.5px; }
+.leaflet-marker-icon:hover { z-index: 99999 !important; }
+@media (max-width: 820px) {
+  .map-tools { left: 12px; flex-wrap: wrap; justify-content: flex-end; }
+  .map-tools .map-btn { padding: 6px 9px; font-size: 13px; }
+}
+.prop-club small { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); }
+.prop-club { margin-bottom: 6px; }
+.prop-intro { font-size: 12px; margin: 8px 0 0; }
+.prop-tabs button { padding: 6px 6px; }
+.prop-row-txt small.prop-sens { white-space: normal; max-width: none; font-style: italic; }
+
+/* Panneau réduit : seul l'en-tête reste, les clubs restent sur la carte */
+.prop-head-btns { display: flex; gap: 6px; }
+.prop-panel.is-reduit > :not(.prop-head) { display: none !important; }
+.prop-panel.is-reduit { width: auto; max-width: 360px; }
+.prop-panel.is-reduit .prop-head { border-bottom: 0; cursor: pointer; }
+.prop-panel.is-reduit .prop-head small { display: none; }
+
+/* Présentation commentée de la proposition */
+.prop-pres-btn { width: 100%; box-shadow: none; padding: 9px 12px; }
+.prop-presenter { border-top-color: #15803d; }
+.prop-presenter p b { color: #0f172a; }
+.pp-dots { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 10px; }
+.pp-dots button { width: 9px; height: 9px; border-radius: 50%; border: 0; padding: 0; background: #d6d3d1; cursor: pointer; }
+.pp-dots button.on { background: #15803d; transform: scale(1.3); }
+.prop-mk.prop-dim, .leaflet-marker-icon.prop-dim { opacity: .25; }
+body.prop-presenting .legend, body.prop-presenting #hint, body.prop-presenting #dep-card { display: none !important; }
+
+/* ===== Présentation immersive ===== */
+.pp-vignette { position: absolute; inset: 0; z-index: 650; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 60%, rgba(0,0,0,0) 45%, rgba(10,20,30,.38) 100%); animation: ppFade 1.2s ease both; }
+.pp-vignette[hidden], .pp-intro[hidden] { display: none; }
+.pp-intro { position: absolute; inset: 0; z-index: 1300; display: grid; place-items: center; cursor: pointer;
+  background: radial-gradient(ellipse at center, rgba(10,31,77,.82), rgba(6,12,28,.94)); color: #fff; opacity: 0; transition: opacity .6s ease; }
+.pp-intro.in { opacity: 1; }
+.pp-intro.out { opacity: 0; }
+.pp-intro-in { text-align: center; padding: 24px; }
+.pp-intro.in .pp-intro-in > * { animation: ppUp .9s cubic-bezier(.2,.7,.2,1) both; }
+.pp-intro.in .pp-intro-in > :nth-child(2) { animation-delay: .25s; }
+.pp-intro.in .pp-intro-in > :nth-child(3) { animation-delay: .55s; }
+.pp-kicker { display: inline-block; font-size: 13px; letter-spacing: .25em; text-transform: uppercase; color: #f0a630; font-weight: 700; }
+.pp-intro h2 { margin: 10px 0 8px; font-size: clamp(30px, 5vw, 56px); line-height: 1.05; }
+.pp-intro p { margin: 0; font-size: clamp(15px, 2vw, 20px); opacity: .85; }
+
+.prop-presenter { width: min(620px, calc(100% - 32px)); }
+.prop-presenter.pp-enter { animation: ppCard .7s cubic-bezier(.2,.7,.2,1) both; }
+.prop-presenter .pp-ph { display: inline; opacity: 0; animation: ppFade .8s ease both; animation-delay: var(--d); }
+.prop-presenter.is-paused .pp-ph { animation-play-state: running; }
+.prop-presenter h3 { font-size: 22px; }
+.pp-ctrl { display: inline-flex; gap: 14px; align-items: center; }
+#pp-full { font-size: 15px; }
+.pp-bottom { display: flex; align-items: center; gap: 12px; }
+.pp-progress { flex: 1; height: 4px; background: #e7e5e4; border-radius: 99px; overflow: hidden; }
+.pp-progress span { display: block; height: 100%; width: 0; background: #15803d; border-radius: 99px; }
+.prop-presenter.is-paused .pp-progress span { background: #a8a29e; }
+.pp-dots button.done { background: #86efac; }
+.prop-presenter .pres-actions .map-btn { box-shadow: none; border: 1px solid var(--line); }
+.prop-presenter .pres-actions .map-btn.primary { border-color: transparent; }
+
+/* Marqueurs mis en avant pendant l'étape */
+.leaflet-marker-icon.prop-dim { opacity: .18; transition: opacity .8s ease; }
+.leaflet-marker-icon.prop-focus .prop-mk { animation: ppPop .7s cubic-bezier(.3,1.6,.5,1) both; }
+.leaflet-marker-icon.prop-focus .prop-dot::after { content: ""; position: absolute; inset: -9px; border-radius: 50%;
+  border: 3px solid var(--c); animation: ppPulse 1.8s ease-out infinite; }
+.leaflet-marker-icon.prop-focus .prop-lbl { animation: ppFade .6s ease .4s both; }
+body.prop-presenting path.prop-link { animation: ppFlow 1.2s linear infinite; }
+
+@keyframes ppFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ppUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes ppCard { from { opacity: 0; transform: translate(-50%, -14px) scale(.98); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@keyframes ppPop { 0% { transform: scale(.4); } 100% { transform: scale(1); } }
+@keyframes ppPulse { 0% { transform: scale(.7); opacity: .9; } 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes ppFlow { to { stroke-dashoffset: -18; } }
+@media (prefers-reduced-motion: reduce) {
+  .prop-presenter.pp-enter, .prop-presenter .pp-ph, .leaflet-marker-icon.prop-focus .prop-mk,
+  .leaflet-marker-icon.prop-focus .prop-dot::after, body.prop-presenting path.prop-link { animation: none !important; opacity: 1; }
+}
