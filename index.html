@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classes sportives &amp; associations de basket — Bénin</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="description" content="Document de travail confidentiel — I AM Foundation." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🏀%3C/text%3E%3C/svg%3E" />
+
+  <!-- Leaflet (carte) — gratuit, sans clé API -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="styles.css?v=13" />
+</head>
+<body>
+  <div class="app">
+    <!-- ============ Panneau latéral ============ -->
+    <aside class="sidebar" id="sidebar" aria-label="Filtres et liste des villes">
+      <header class="brand">
+        <div class="brand-icon brand-emoji">🏀</div>
+        <div>
+          <h1>Classes sportives</h1>
+          <p>CEG à classe sportive de basket &amp; associations affiliées — Bénin</p>
+        </div>
+        <button class="icon-btn only-mobile" id="close-sidebar" aria-label="Fermer le panneau">✕</button>
+      </header>
+
+      <section class="stats" aria-live="polite">
+        <div><strong id="stat-villes">0</strong><span>communes</span></div>
+        <div><strong id="stat-h">0</strong><span>classes sport.</span></div>
+        <div><strong id="stat-f">0</strong><span>associations</span></div>
+        <div><strong id="stat-complexes">0</strong><span>pôles reco.</span></div>
+      </section>
+
+      <section class="filters">
+        <label class="search">
+          <span class="visually-hidden">Rechercher</span>
+          <input id="search" type="search" placeholder="Rechercher une commune, un CEG, une association…" autocomplete="off" />
+        </label>
+
+        <div class="field">
+          <span class="field-label">Départements</span>
+          <div class="chips" id="division-chips"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Afficher</span>
+          <div class="types" id="type-filters" autocomplete="off">
+            <label><input type="checkbox" value="ceg" checked /><span class="it it-ceg"><svg viewBox="0 0 24 24"><path d="M12 4 1.5 9 12 14l8.5-4v5.5h2V9z"/><path d="M6 12.5v3.2c0 1.6 2.7 3 6 3s6-1.4 6-3v-3.2l-6 2.9z"/></svg></span> Classes sportives</label>
+            <label><input type="checkbox" value="asso" checked /><span class="it it-asso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3.2 3.2 3.2 9.6 0 12.8M18.4 5.6c-3.2 3.2-3.2 9.6 0 12.8"/></svg></span> Associations (commune connue)</label>
+            <label><input type="checkbox" value="inconnue" /><span class="it it-unk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3.2 3.2 3.2 9.6 0 12.8M18.4 5.6c-3.2 3.2-3.2 9.6 0 12.8"/></svg></span> Associations sans commune (au chef-lieu, position fictive)</label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-label">Recommandations</span>
+          <div class="types" id="calques">
+            <label><input type="checkbox" value="reco" checked /><span class="reco small">★</span> Pôles (association de référence)</label>
+            <label><input type="checkbox" value="liens" checked /><span class="dash"></span> Liens classes → pôle</label>
+            <label><input type="checkbox" value="couverture" checked /><span class="cover-ico"></span> Zone couverte par chaque pôle (rayon)</label>
+            <label><input type="checkbox" value="zones" checked /><span class="zone-ico"></span> Limites des départements</label>
+            <div class="radio-group" id="couleur-dep" role="radiogroup" aria-label="Couleur des départements">
+              <span class="muted">Couleur des départements :</span>
+              <label><input type="radio" name="couleurdep" value="zones" checked /> Zones de la future ligue</label>
+              <label><input type="radio" name="couleurdep" value="ratio" /> Déséquilibre associations / classes</label>
+              <label><input type="radio" name="couleurdep" value="aucune" /> Aucune</label>
+            </div>
+            <label class="range">Rayon de regroupement <b id="rayon-val">50 km</b>
+              <input type="range" id="rayon" min="15" max="150" step="5" value="50" /></label>
+            <small class="muted">Pôles calculés automatiquement, sauf ceux fixés dans l'onglet « Recommandations » de l'Excel (Mono).</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="table-section">
+        <h2>Associations à localiser <span id="a-localiser-count"></span></h2>
+        <p class="note-small">Commune inconnue : non affichées sur la carte.</p>
+        <div id="a-localiser" class="a-localiser"></div>
+      </section>
+
+      <section class="table-section">
+        <h2>Bilan par groupe FBBB</h2>
+        <div id="dep-table" class="dep-table"></div>
+      </section>
+
+      <section class="route-panel" aria-labelledby="route-title">
+        <h2 id="route-title">Calculer un trajet</h2>
+        <div class="route-fields">
+          <select id="route-from" aria-label="Ville de départ"><option value="">Départ…</option></select>
+          <button class="icon-btn" id="route-swap" title="Inverser" aria-label="Inverser départ et arrivée">⇅</button>
+          <select id="route-to" aria-label="Ville d'arrivée"><option value="">Arrivée…</option></select>
+        </div>
+        <div id="route-result" class="route-result" hidden></div>
+      </section>
+
+      <section class="list-section">
+        <div class="list-head">
+          <h2>Communes <span id="list-count" class="muted"></span></h2>
+          <button class="link-btn" id="reset-filters">Réinitialiser</button>
+        </div>
+        <div id="city-list" class="city-list"></div>
+      </section>
+    </aside>
+
+    <!-- ============ Carte ============ -->
+    <main class="map-wrap">
+      <div id="print-header" class="print-only">
+        <div><b>Classes sportives de basket &amp; associations affiliées — Bénin</b> <span id="print-subtitle"></span></div>
+        <div>I AM Foundation · <span id="print-date"></span> · Document de travail confidentiel</div>
+      </div>
+      <div id="map" aria-label="Carte du Bénin"></div>
+      <div id="hint" class="map-hint">Cliquez sur un département pour afficher ses classes sportives et ses associations</div>
+      <aside id="dep-card" class="dep-card" hidden aria-live="polite"></aside>
+      <div id="presenter" class="presenter" hidden role="dialog" aria-live="polite">
+        <div class="pres-top"><span id="pres-step"></span><button id="pres-exit" class="link-btn" title="Quitter (Échap)">✕ Quitter</button></div>
+        <h3 id="pres-title"></h3>
+        <p id="pres-text"></p>
+        <div class="pres-actions"><button class="map-btn" id="pres-prev">◀ Précédent</button><button class="map-btn primary" id="pres-next">Suivant ▶</button></div>
+      </div>
+      <div id="map3d" aria-label="Carte du Bénin en 3D"></div>
+
+      <button class="fab only-mobile" id="open-sidebar" aria-label="Ouvrir les filtres">☰ Filtres</button>
+      <div class="map-tools">
+        <button class="map-btn" id="tout-afficher" aria-pressed="false" title="Afficher toutes les classes sportives et associations du pays, sans cliquer sur un département">Tout afficher</button>
+        <button class="map-btn primary" id="present" title="Dérouler l'argumentaire en 5 étapes">▶ Présenter</button>
+        <button class="map-btn" id="export-pdf" title="Exporter la vue en cours en PDF (via l'impression du navigateur)">⎙ PDF</button>
+        <button class="map-btn" id="toggle3d" aria-pressed="false" title="Basculer entre la carte 2D et la vue 3D">Vue 3D</button>
+        <button class="map-btn" id="reset-view" title="Recentrer sur le Bénin">⤢ Bénin</button>
+      </div>
+
+      <!-- Outils de la vue 3D -->
+      <div class="toolbar3d only-3d" role="toolbar" aria-label="Options de la vue 3D">
+        <label>Hauteur
+          <select id="metric3d"></select>
+        </label>
+        <label class="check"><input type="checkbox" id="relief3d" /> Relief</label>
+        <button class="map-btn" id="tour3d">▶ Présentation</button>
+      </div>
+      <div id="legend3d" class="legend legend3d only-3d" aria-live="polite"></div>
+
+      <details class="legend only-2d" aria-label="Légende" open>
+        <summary>Légende</summary>
+        <div><span class="it it-ceg"><svg viewBox="0 0 24 24"><path d="M12 4 1.5 9 12 14l8.5-4v5.5h2V9z"/><path d="M6 12.5v3.2c0 1.6 2.7 3 6 3s6-1.4 6-3v-3.2l-6 2.9z"/></svg></span> Classe sportive (CEG / lycée)</div>
+        <div><span class="it it-asso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3.2 3.2 3.2 9.6 0 12.8M18.4 5.6c-3.2 3.2-3.2 9.6 0 12.8"/></svg></span> Association affiliée</div>
+        <div hidden><span class="it it-unk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3.2 3.2 3.2 9.6 0 12.8M18.4 5.6c-3.2 3.2-3.2 9.6 0 12.8"/></svg></span> Association, commune inconnue (affichée au chef-lieu)</div>
+        <div><span class="reco small">★</span> Pôle recommandé</div>
+        <div id="zone-legend" class="zone-legend">
+          <span style="--z:#7c3aed">Nord-Ouest</span><span style="--z:#d97706">Nord-Est</span>
+          <span style="--z:#db2777">Sud-Ouest</span><span style="--z:#0891b2">Sud-Est</span>
+          <small>Zones de la future ligue (proposition) · clic sur un département pour zoomer</small>
+        </div>
+        <div id="ratio-legend" class="zone-legend" hidden>
+          <span style="--z:#dc2626">&lt; 1</span><span style="--z:#f59e0b">1 à 2</span><span style="--z:#60a5fa">2 à 3</span><span style="--z:#1d4ed8">3 et +</span>
+          <small>Associations affiliées par classe sportive (par groupe FBBB). Rouge : il en manque ; bleu : elles se concentrent.</small>
+        </div>
+        <div class="legend-note">Zoome sur une ville pour voir chaque établissement et chaque association</div>
+        <div class="legend-note conf">Document de travail confidentiel</div>
+      </details>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="config.js?v=13"></script>
+  <script src="departements.js?v=13"></script>
+  <script src="benin.js?v=13"></script>
+  <script src="data.js?v=13"></script>
+  <script src="script.js?v=13"></script>
+  <script src="map3d.js?v=13"></script>
+</body>
+</html>

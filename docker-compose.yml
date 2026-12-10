@@ -1,0 +1,11 @@
+services:
+  carte:
+    build: .
+    image: carte-classes-sportives:latest
+    container_name: carte-classes-sportives
+    ports:
+      - "${CARTE_PORT:-8080}:80"
+    environment:
+      CARTE_USER: ${CARTE_USER:-iaf}
+      CARTE_PASSWORD: ${CARTE_PASSWORD:?Définir CARTE_PASSWORD dans le fichier .env}
+    restart: unless-stopped
