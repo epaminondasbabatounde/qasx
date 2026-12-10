@@ -753,3 +753,30 @@ body.sim-scores .prop-lbl { opacity: 0; transition: opacity .4s; }
 .sim-jour .sim-t td:last-child { width: 1%; }
 .prop-card-ico-sim { background: #0a1f4d; }
 body.pp-saison .leaflet-pane path.prop-link, body.pp-saison .leaflet-pane path.prop-link-pt { display: none; }
+
+/* Filles / garçons */
+.sim-gen { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; font-size: 10.5px; font-weight: 800; color: #fff; vertical-align: middle; }
+.sim-gen-f { background: #db2777; } .sim-gen-g { background: #2563eb; }
+.sim-t td.sim-gcell { width: 26px; }
+.sim-genres { max-width: 260px; margin-bottom: 12px; }
+.sim-genres button { border: 0; background: none; padding: 6px; border-radius: 8px; cursor: pointer; }
+.sim-champs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+/* Bandeau : résultats filles / garçons */
+.tk-res { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 6px; }
+.tk-line { display: grid; grid-template-columns: 70px 1fr 74px 1fr 46px; align-items: center; gap: 8px; font-size: 14px; color: #94a3b8; animation: tkPop .45s ease both; }
+.tk-line:nth-child(2) { animation-delay: .35s; }
+.tk-line b { color: #fff; font-size: 17px; text-align: center; font-variant-numeric: tabular-nums; }
+.tk-line .w { color: #fff; font-weight: 700; }
+.tk-line .tk-r { text-align: right; }
+.tk-line small { color: #fde68a; font-size: 11px; text-align: right; }
+.tk-g { font-style: normal; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; padding: 2px 6px; border-radius: 6px; color: #fff; text-align: center; }
+.tk-f { background: #db2777; } .tk-g.tk-g, .tk-g { }
+.tk-line .tk-g:not(.tk-f) { background: #2563eb; }
+.tk-vs.is-done .tk-score { display: none; }
+.tk-vs.is-done { grid-template-columns: 1fr 1fr; }
+.tk-vs.is-done .tk-team { opacity: 1; }
+.tk-team.w::after { content: none; }
+.tip-g { font-style: normal; font-size: 9.5px; font-weight: 800; color: #fff; border-radius: 4px; padding: 0 4px; margin-right: 5px; }
+.tip-f { background: #db2777; } .tip-g.tip-g:not(.tip-f) { background: #2563eb; }
+@media (max-width: 820px) { .tk-line { grid-template-columns: 54px 1fr 60px 1fr; font-size: 12px; } .tk-line small { display: none; } .tk-line b { font-size: 14px; } }
+@media (max-width: 820px) { .tk-why { font-size: 11px; } .tk-vs { margin: 4px 0; } }

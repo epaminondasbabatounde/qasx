@@ -198,12 +198,13 @@ window.TSIMAP_PROPOSITION = {
     bourseMax: 167000,                // FCFA par bourse (fourchette haute)
     joueursParEquipe: 12,             // hypothèse
     partFederation: 20,               // % de la licence pour la Fédération (hypothèse : « la FED prend une partie »)
-    coutKm: 400,                      // FCFA par km parcouru en minibus (hypothèse)
-    busPartage: false,                // true : garçons et filles d'une catégorie voyagent ensemble
+    coutKm: 400,                      // FCFA par km et par véhicule (hypothèse)
+    busParDeplacement: 1,             // véhicules par déplacement : filles et garçons d'un club voyagent ensemble (hypothèse : un car)
     vitesseBus: 50,                   // km/h moyens sur route (hypothèse)
     facteurRoute: 1.3,                // distance route ≈ distance à vol d'oiseau × 1,3
     // Horaires : en année scolaire, matchs seulement le week-end, de 10h à 17h.
-    // Un créneau = 1h30 de match + 15 min de battement ; le dernier se termine à 17h.
+    // Un seul terrain par lieu. Un créneau = 1h30 de match + 15 min de battement ; le dernier se termine à 17h.
+    // Chaque rencontre = match filles puis match garçons (2 créneaux) : au plus 2 rencontres par terrain et par jour.
     creneaux: ["10:00", "11:45", "13:30", "15:15"],
     departMatin: "06:00",             // heure de départ du bus le jour du match (hypothèse)
     margeArrivee: 45,                 // minutes entre l'arrivée et le début du match (échauffement)
@@ -220,7 +221,7 @@ window.TSIMAP_PROPOSITION = {
   ligue: [
     "30 noms d'équipes : les 15 de la Summer League + 15 nouveaux (divinités et cours d'eau du Bénin), chacun en garçons et en filles.",
     "Garçons et filles : chaque club doit avoir une équipe féminine.",
-    "Catégories U13, U16, U18.",
+    "Catégories U13, U16, U18. Chaque rencontre entre deux clubs : un match filles puis un match garçons, à la suite, sur le même terrain (un seul terrain par lieu, au plus 2 rencontres par jour).",
     "L'OBSSU libère week-ends et vacances scolaires ; 2 à 3 entraînements par semaine. En année scolaire, matchs seulement le week-end, de 10h à 17h.",
     "Saison de 4 mois : division (Nord-Est / Nord-Ouest, Sud-Est / Sud-Ouest), conférence, playoffs, finales.",
     "Licence à 25 000 FCFA (contre 1 000 aujourd'hui). Bourses OBSSU : 5 filles et 5 garçons par département, soit 120 bourses de 125 000 à 167 000 FCFA.",

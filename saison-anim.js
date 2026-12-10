@@ -66,8 +66,7 @@
       if (opts.scores) {
         const k = (parLieu[m.lieu] = (parLieu[m.lieu] || 0) + 1) - 1;
         const html = `<div class="sim-tip" style="animation-delay:${opts.tipDelay ?? delay + DUREE}s">
-            <span class="${m.gagnant === m.dom ? "w" : ""}">${esc(joli(m.dom))} <b>${m.sd}</b></span>
-            <span class="${m.gagnant === m.ext ? "w" : ""}">${esc(joli(m.ext))} <b>${m.se}</b></span></div>`;
+            ${(m.jeux || [m]).map((j) => `<span class="w"><em class="tip-g tip-${j.genre === "Filles" ? "f" : "g"}">${j.genre === "Filles" ? "F" : "G"}</em>${esc(joli(j.gagnant))} <b>${Math.max(j.sd, j.se)}-${Math.min(j.sd, j.se)}</b></span>`).join("")}</div>`;
         L.marker(lieu, { pane: "simTips", interactive: false, icon: L.divIcon({ className: "", html, iconSize: [0, 0], iconAnchor: [-18, 22 - k * 50] }) }).addTo(layer);
       }
     });
@@ -97,14 +96,14 @@
   /* Séquence match par match : chaque rencontre est annoncée (heure, lieu, affiche), le trajet se dessine,
    * puis le score tombe. Un bandeau en bas de la carte raconte le match en cours et garde les derniers résultats.
    * Le défilement respecte la pause de la présentation. */
-  const SECONDES_PAR_MATCH = { saison: 3.4, playoffs: 4.6, finale: 6 };   // durée d'affichage de chaque match (secondes)
+  const SECONDES_PAR_MATCH = { saison: 4.2, playoffs: 4.8, finale: 6 };   // durée d'affichage de chaque affiche (secondes)
   const VOL = 0.75;   // durée du vol de la carte vers chaque match (secondes)
   const ticker = document.createElement("div");
   ticker.className = "sim-ticker"; ticker.hidden = true;
   document.querySelector(".map-wrap").appendChild(ticker);
 
   function explication(m) {
-    if (m.surPlace) return `Les deux équipes sont sur place depuis la veille pour le Final Four.`;
+    if (m.surPlace) return `Les équipes sont sur place depuis la veille pour le Final Four.`;
     const voy = [m.dom, m.ext].filter((t) => EQ[t].commune !== m.lieu);
     if (!voy.length) return `Derby à ${esc(m.villeLieu)} : pas de déplacement.`;
     return voy.map((t) => {
@@ -112,7 +111,9 @@
       return `${esc(joli(t))} vient de ${esc(ville(t))} : ${fmt(km)} km${m.veille && km === m.trajet ? (m.phase === "Final Four" ? ", arrivée la veille" : ", <b>départ la veille</b>") : ""}.`;
     }).join(" ");
   }
-  function sequence(matchs, type = "saison", opts = {}) {
+  const lettre = (g) => `<em class="tk-g tk-${g === "Filles" ? "f" : "g"}">${g === "Filles" ? "Filles" : "Garçons"}</em>`;
+  /* Une « affiche » = deux clubs sur un terrain, avec un ou deux matchs (filles puis garçons) */
+  function sequence(items, type = "saison", opts = {}) {
     const per = SECONDES_PAR_MATCH[type];
     const cleanups = [];
     const resultats = [];
@@ -120,35 +121,36 @@
     ticker.hidden = false;
     ticker.className = `sim-ticker is-${type}`;
     const dessine = () => {
-      const m = matchs[i];
+      const m = items[i];
       const titre = m.tour || m.groupe || m.phase;
+      const heures = m.jeux.map((j) => j.heure).join(" et ");
       ticker.innerHTML = `
-        <div class="tk-top"><span class="tk-n">Match ${i + 1} / ${matchs.length}</span><span>${esc(titre)}</span><span class="tk-when">${m.heure} · ${esc(m.villeLieu)}</span></div>
+        <div class="tk-top"><span class="tk-n">${items.length > 1 ? `Affiche ${i + 1} / ${items.length}` : "Affiche"}</span><span>${esc(titre)}</span><span class="tk-when">${heures} · ${esc(m.villeLieu)}</span></div>
         <div class="tk-vs ${revele ? "is-done" : ""}">
-          <span class="tk-team ${revele && m.gagnant === m.dom ? "w" : ""}"><i style="--c:${COUL[EQ[m.dom].division]}"></i>${esc(joli(m.dom))}<small>${esc(ville(m.dom))}</small></span>
-          <span class="tk-score">${revele ? `${m.sd} <em>-</em> ${m.se}` : "VS"}</span>
-          <span class="tk-team tk-r ${revele && m.gagnant === m.ext ? "w" : ""}"><i style="--c:${COUL[EQ[m.ext].division]}"></i>${esc(joli(m.ext))}<small>${esc(ville(m.ext))}</small></span>
+          <span class="tk-team"><i style="--c:${COUL[EQ[m.dom].division]}"></i>${esc(joli(m.dom))}<small>${esc(ville(m.dom))}</small></span>
+          <span class="tk-score">${revele ? "" : "VS"}</span>
+          <span class="tk-team tk-r"><i style="--c:${COUL[EQ[m.ext].division]}"></i>${esc(joli(m.ext))}<small>${esc(ville(m.ext))}</small></span>
         </div>
-        <div class="tk-why">${revele ? `<b>${esc(joli(m.gagnant))}</b> l'emporte de ${Math.abs(m.sd - m.se)} point${Math.abs(m.sd - m.se) > 1 ? "s" : ""}${m.tour === "Finale nationale" ? " et devient <b>champion</b>" : ""}.` : explication(m)}</div>
-        ${resultats.length ? `<div class="tk-list">${resultats.slice(-4).reverse().map((r) => `<span><b>${esc(joli(r.gagnant))}</b> ${Math.max(r.sd, r.se)}-${Math.min(r.sd, r.se)} ${esc(joli(r.perdant))}</span>`).join("")}</div>` : ""}`;
+        ${revele ? `<div class="tk-res">${m.jeux.map((j) => `<div class="tk-line">${lettre(j.genre)}<span class="${j.gagnant === j.dom ? "w" : ""}">${esc(joli(j.dom))}</span><b>${j.sd} - ${j.se}</b><span class="tk-r ${j.gagnant === j.ext ? "w" : ""}">${esc(joli(j.ext))}</span><small>${j.heure}</small></div>`).join("")}</div>` : ""}
+        <div class="tk-why">${revele ? m.jeux.map((j) => `${j.genre} : <b>${esc(joli(j.gagnant))}</b> l'emporte de ${Math.abs(j.sd - j.se)} pt${Math.abs(j.sd - j.se) > 1 ? "s" : ""}${j.tour === "Finale nationale" ? ", <b>champion</b>" : ""}`).join(" · ") + "." : explication(m) + (m.jeux.length > 1 ? " Filles d'abord, puis garçons, sur le même terrain." : "")}</div>
+        ${resultats.length ? `<div class="tk-list">${resultats.slice(-3).reverse().map((r) => `<span>${esc(joli(r.dom))} - ${esc(joli(r.ext))} : ${r.jeux.map((j) => `${j.genre[0]} ${j.sd}-${j.se}`).join(", ")}</span>`).join("")}</div>` : ""}`;
     };
     const suivant = () => {
       i++;
       revele = false;
-      if (i >= matchs.length) {
-        ticker.innerHTML = `<div class="tk-top"><span class="tk-n">Terminé</span><span>${matchs.length} match${matchs.length > 1 ? "s" : ""} joué${matchs.length > 1 ? "s" : ""}</span></div>
-          <div class="tk-list tk-all">${matchs.map((r) => `<span><b>${esc(joli(r.gagnant))}</b> ${Math.max(r.sd, r.se)}-${Math.min(r.sd, r.se)} ${esc(joli(r.perdant))}</span>`).join("")}</div>`;
+      if (i >= items.length) {
+        ticker.innerHTML = `<div class="tk-top"><span class="tk-n">Terminé</span><span>${items.length} affiche${items.length > 1 ? "s" : ""}, ${items.reduce((n, x) => n + x.jeux.length, 0)} matchs</span></div>
+          <div class="tk-list tk-all">${items.map((r) => `<span><b>${esc(joli(r.dom))} - ${esc(joli(r.ext))}</b> ${r.jeux.map((j) => `${j.genre[0]} ${j.sd}-${j.se}`).join(", ")}</span>`).join("")}</div>`;
         return false;
       }
       document.querySelectorAll("path.sim-arc").forEach((p) => p.classList.add("sim-old"));
-      const m = matchs[i];
-      // La carte vole vers la confrontation : le lieu du match et la ville de chaque équipe
-      // Finales du dimanche : les équipes sont déjà sur place, on zoome sur le lieu du match
+      const m = items[i];
+      // La carte vole vers la confrontation : le lieu et la ville de chaque club
       const pts = m.surPlace ? [coords(m.lieu)] : [coords(m.lieu), EQ[m.dom].coords, EQ[m.ext].coords];
       const derby = pts.every((p) => p[0] === pts[0][0] && p[1] === pts[0][1]);
       const carte = PROP.carte();
       const haut = (carte && !carte.hidden ? carte.offsetHeight : 0) + 28;
-      const bas = (ticker.offsetHeight || 170) + 30;
+      const bas = (ticker.offsetHeight || 190) + 30;
       map.stop();
       if (derby) map.flyTo(pts[0], 10, { duration: VOL });
       else map.flyToBounds(L.latLngBounds(pts).pad(0.3), { maxZoom: 9.5, duration: VOL, paddingTopLeft: [40, haut], paddingBottomRight: [40, bas] });
@@ -164,14 +166,24 @@
     const tick = (now) => {
       const dt = (now - last) / 1000; last = now;
       if (!PROP.enPause()) el += dt;
-      if (i < matchs.length) {
-        if (!revele && el >= i * per + per * 0.62) { revele = true; resultats.push(matchs[i]); dessine(); }
+      if (i < items.length) {
+        if (!revele && el >= i * per + per * 0.62) { revele = true; resultats.push(items[i]); dessine(); }
         if (el >= (i + 1) * per) { if (!suivant()) return; }
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); cleanups.forEach((c) => c()); ticker.hidden = true; ticker.innerHTML = ""; };
+  }
+  // Regroupe des matchs en affiches : même lieu, même jour, mêmes clubs (filles puis garçons)
+  function affiches(ms) {
+    const g = {};
+    ms.forEach((m) => (g[[m.date.toDateString(), m.lieu, m.dom, m.ext].join("|")] ||= []).push(m));
+    return Object.values(g).map((js) => {
+      js.sort((a, b) => a.minute - b.minute);
+      const a = js[0];
+      return { dom: a.dom, ext: a.ext, lieu: a.lieu, villeLieu: a.villeLieu, date: a.date, phase: a.phase, groupe: a.groupe, tour: a.tour, heure: a.heure, minute: a.minute, veille: js.some((j) => j.veille), trajet: a.trajet, surPlace: a.surPlace, jeux: js };
+    }).sort((a, b) => a.minute - b.minute);
   }
   const dureeSequence = (n, type) => n * SECONDES_PAR_MATCH[type] + 3;
 
@@ -182,7 +194,7 @@
     items.forEach(({ commune, couleur, label }, i) => {
       const k = (vus[commune] = (vus[commune] || 0) + 1) - 1;
       L.marker(coords(commune), { pane: "simArcs", interactive: false, icon: L.divIcon({ className: "", html: `<span class="sim-ring ${cls}" style="--c:${couleur};--r:${34 + k * 12}px;animation-delay:${i * 0.06}s"></span>`, iconSize: [0, 0], iconAnchor: [0, 0] }) }).addTo(layer);
-      if (label) L.marker(coords(commune), { pane: "simTips", interactive: false, icon: L.divIcon({ className: "", html: `<div class="sim-tip sim-tip-lbl" style="--c:${couleur};animation-delay:${0.4 + i * 0.06}s">${label}</div>`, iconSize: [0, 0], iconAnchor: [-20, 30 + k * 26] }) }).addTo(layer);
+      if (label) L.marker(coords(commune), { pane: "simTips", interactive: false, icon: L.divIcon({ className: "", html: `<div class="sim-tip sim-tip-lbl" style="--c:${couleur};animation-delay:${0.4 + i * 0.06}s">${label}</div>`, iconSize: [0, 0], iconAnchor: i % 2 ? [-24, -14] : [170, 34 + k * 26] }) }).addTo(layer);
     });
     return () => layer.clearLayers();
   }
@@ -190,112 +202,103 @@
   /* ---------- Construction du récit d'une saison ---------- */
   function programme(cat) {
     const sim = SIM.simuler(cat);
-    const regul = sim.matchs.filter((m) => m.phase === "Division" || m.phase === "Conférence");
-    // Week-ends (clé : le samedi)
-    const we = {};
-    regul.forEach((m) => { const sam = new Date(m.date); if (sam.getDay() === 0) sam.setDate(sam.getDate() - 1); const k = sam.toDateString(); (we[k] ||= { sam, phase: m.phase, ms: [] }).ms.push(m); });
-    const weekends = Object.values(we).sort((a, b) => a.sam - b.sam);
+    const G = sim.parGenre, GENRES = sim.genres;
     const km = (m) => [m.dom, m.ext].reduce((n, t) => n + (EQ[t].commune === m.lieu ? 0 : SIM.kmRoute(EQ[t].coords, coords(m.lieu))), 0);
-    function classementJusqua(date) {
+    const regulG = (g) => sim.matchs.filter((m) => m.genre === g && (m.phase === "Division" || m.phase === "Conférence"));
+    function tete(g, date, div) {
       const t = {};
-      regul.filter((m) => m.date <= date).forEach((m) => [[m.dom, m.sd, m.se], [m.ext, m.se, m.sd]].forEach(([n, p, c]) => {
+      regulG(g).filter((m) => m.date <= date).forEach((m) => [[m.dom, m.sd, m.se], [m.ext, m.se, m.sd]].forEach(([n, p, c]) => {
         const x = (t[n] ||= { n, v: 0, d: 0, diff: 0 }); if (p > c) x.v++; else x.d++; x.diff += p - c;
       }));
-      return t;
+      return div.equipes.map((e) => t[e]).filter(Boolean).sort((a, b) => b.v - a.v || b.diff - a.diff)[0];
     }
     const cfg = S.categories[cat];
     const nbMatchs = sim.matchs.length;
-    const kmTotal = sim.matchs.reduce((n, m) => n + km(m), 0) * 2;   // aller et retour
+    const kmTotal = SIM.deplacements(sim).reduce((n, x) => n + x.km, 0);
     const steps = [];
-    const allCommunes = [];
+    const tous = [];
 
     steps.push({
-      titre: `La saison ${cat} en un coup d'œil`, conf: "Tous", communes: allCommunes,
-      texte: `**${nbMatchs} matchs** entre **30 équipes**, du **${SIM.fmtDate(sim.debut)}** au **${SIM.fmtDate(sim.fin)}**. Mois 1 : matchs de division. Mois 2 : matchs de conférence. Mois 3 : playoffs. Mois 4 : **Final Four**, dans la période du ${jour(new Date(cfg.finale[0] + "T12:00:00"))} au ${jour(new Date(cfg.finale[1] + "T12:00:00"))}. Les scores sont tirés au hasard : ils montrent le déroulé, ils ne prédisent rien.`,
+      titre: `La saison ${cat} en un coup d'œil`, conf: "Tous", communes: tous,
+      texte: `**${nbMatchs} matchs**, **filles et garçons**, entre **30 clubs**, du **${SIM.fmtDate(sim.debut)}** au **${SIM.fmtDate(sim.fin)}**. Chaque rencontre se joue **filles puis garçons**, à la suite, sur le **seul terrain** du lieu, le week-end de 10h à 17h : un terrain reçoit donc au plus 2 rencontres par jour. Mois 1 : division. Mois 2 : conférence. Mois 3 : playoffs. Mois 4 : **Final Four**, entre le ${jour(new Date(cfg.finale[0] + "T12:00:00"))} et le ${jour(new Date(cfg.finale[1] + "T12:00:00"))}. Les scores sont tirés au hasard.`,
     });
     steps.push({
-      titre: "Les 4 divisions", conf: "Tous", communes: allCommunes, extra: 1,
-      texte: SIM.DIVS.map((d) => `**${d.nom}** : ${d.equipes.length} équipes (${[...new Set(d.equipes.map(ville))].join(", ")}).`).join(" "),
+      titre: "Les 4 divisions", conf: "Tous", communes: tous, extra: 1,
+      texte: SIM.DIVS.map((d) => `**${d.nom}** : ${d.equipes.length} clubs (${[...new Set(d.equipes.map(ville))].join(", ")}).`).join(" ") + " Chaque club a une équipe filles et une équipe garçons, qui voyagent ensemble.",
       anim: () => anneaux(SIM.DIVS.flatMap((d) => d.equipes.map((n) => ({ commune: EQ[n].commune, couleur: COUL[d.nom] })))),
     });
 
-    // Une étape par journée (samedi, dimanche) : tous les matchs, l'un après l'autre
+    // Une étape par journée : toutes les rencontres, l'une après l'autre (filles puis garçons)
     const parJour = {};
-    regul.forEach((m) => (parJour[m.date.toDateString()] ||= { date: m.date, phase: m.phase, ms: [] }).ms.push(m));
-    const journees = Object.values(parJour).sort((a, b) => a.date - b.date);
-    journees.forEach((j) => {
-      const ms = j.ms.slice().sort((a, b) => a.minute - b.minute);
-      const villes = new Set(ms.map((m) => m.lieu)).size;
-      const veille = ms.filter((m) => m.veille).length;
-      const total = ms.reduce((a, m) => a + km(m), 0) * 2;
+    sim.rencontres.forEach((r) => (parJour[r.date.toDateString()] ||= { date: r.date, phase: r.phase, rs: [] }).rs.push(r));
+    Object.values(parJour).sort((a, b) => a.date - b.date).forEach((j) => {
+      const items = j.rs.slice().sort((a, b) => a.minute - b.minute);
+      const villes = new Set(items.map((r) => r.lieu)).size;
+      const doubles = Object.values(items.reduce((o, r) => ((o[r.lieu] = (o[r.lieu] || 0) + 1), o), {})).filter((n) => n > 1).length;
+      const veille = items.filter((r) => r.veille).length;
+      const total = items.reduce((a, r) => a + km(r), 0) * 2;
       const dim = j.date.getDay() === 0;
-      const cl = classementJusqua(j.date);
-      const tetes = dim ? SIM.DIVS.map((d) => { const x = d.equipes.map((e) => cl[e]).filter(Boolean).sort((a, b) => b.v - a.v || b.diff - a.diff)[0]; return x ? `${d.nom} : **${joli(x.n)}** (${x.v}-${x.d})` : ""; }).filter(Boolean) : [];
+      const tetes = dim ? GENRES.map((g) => `${g.toLowerCase()} : ` + SIM.DIVS.map((d) => { const x = tete(g, j.date, d); return x ? `${joli(x.n)} (${x.v}-${x.d})` : ""; }).filter(Boolean).join(", ")) : [];
       const mois = j.phase === "Division" ? "Mois 1 · Division" : "Mois 2 · Conférence";
-      const jourTxt = SIM.fmtDate(j.date).replace(/ \d{4}$/, "");
       steps.push({
-        titre: `${mois} · ${jourTxt}`, conf: "Tous", communes: allCommunes, padBas: 190,
-        extra: dureeSequence(ms.length, "saison"),
-        texte: `**${ms.length} matchs** ${j.phase === "Division" ? "entre équipes d'une même division" : "entre les deux divisions de chaque conférence"}, de **${ms[0].heure} à 17h**, dans ${villes} villes. **${fmt(total)} km** de route aller-retour${veille ? `, et **${veille} équipe${veille > 1 ? "s" : ""} qui part${veille > 1 ? "ent" : ""} la veille** car elle${veille > 1 ? "s" : ""} vien${veille > 1 ? "nent" : "t"} de trop loin` : ""}.${tetes.length ? ` En tête après le week-end : ${tetes.join(" · ")}.` : ""}`,
-        anim: () => sequence(ms, "saison"),
+        titre: `${mois} · ${SIM.fmtDate(j.date).replace(/ \d{4}$/, "")}`, conf: "Tous", communes: tous, padBas: 210,
+        extra: dureeSequence(items.length, "saison"),
+        texte: `**${items.length} rencontres**, soit **${items.length * 2} matchs** (filles puis garçons), de **${items[0].heure} à 17h** dans ${villes} villes${doubles ? `, dont ${doubles} terrain${doubles > 1 ? "s" : ""} qui reçoi${doubles > 1 ? "vent" : "t"} 2 rencontres (les 4 créneaux sont pris)` : ""}. **${fmt(total)} km** de route aller-retour${veille ? `, **${veille} club${veille > 1 ? "s" : ""} qui part${veille > 1 ? "ent" : ""} la veille**` : ""}.${tetes.length ? ` En tête après le week-end, ${tetes.join(" ; ")}.` : ""}`,
+        anim: () => sequence(items, "saison"),
       });
     });
 
-    const qual = sim.tables.flatMap((t) => t.lignes.slice(0, S.qualifiesParDivision).map((l, r) => ({ n: l.nom, div: t.div.nom, r: r + 1 })));
+    // Qualifiés (filles et garçons)
+    const qual = GENRES.flatMap((g) => G[g].tables.flatMap((t) => t.lignes.slice(0, S.qualifiesParDivision).map((l, r) => ({ g, n: l.nom, div: t.div.nom, r: r + 1 }))));
+    const qualTxt = (g) => SIM.DIVS.map((d) => `${d.nom} : ${qual.filter((q) => q.g === g && q.div === d.nom).map((q) => joli(q.n)).join(", ")}`).join(" ; ");
     steps.push({
-      titre: "Fin de la saison régulière : les qualifiés", conf: "Tous", communes: [...new Set(qual.map((q) => EQ[q.n].commune))], extra: 1,
-      texte: SIM.DIVS.map((d) => `**${d.nom}** : ${qual.filter((q) => q.div === d.nom).map((q) => `${q.r}. ${joli(q.n)}`).join(", ")}.`).join(" ") + ` Les ${S.qualifiesParDivision} premiers de chaque division vont en playoffs.`,
-      anim: () => anneaux(qual.map((q) => ({ commune: EQ[q.n].commune, couleur: COUL[q.div], label: `${q.r}<sup>e</sup> ${esc(q.div)}` })), "is-q"),
+      titre: "Fin de la saison régulière : les qualifiés", conf: "Tous", communes: [...new Set(qual.map((q) => EQ[q.n].commune))], extra: 2,
+      texte: `Les ${S.qualifiesParDivision} premiers de chaque division vont en playoffs, séparément chez les filles et chez les garçons. **Filles** : ${qualTxt("Filles")}. **Garçons** : ${qualTxt("Garçons")}.`,
+      anim: () => anneaux([...new Map(qual.map((q) => [q.n, q])).values()].map((q) => ({ commune: EQ[q.n].commune, couleur: COUL[q.div] })), "is-q"),
     });
 
-    const resume = (ms) => ms.map((m) => `**${joli(m.gagnant)}** ${Math.max(m.sd, m.se)} - ${Math.min(m.sd, m.se)} ${joli(m.perdant)}`).join(" · ");
-    const affiche = (ms) => ms.map((m) => `${joli(m.dom)} - ${joli(m.ext)} (${m.heure}, ${m.villeLieu})`).join(" ; ");
     const tourPlayoffs = (cle, titre, explic) => {
-      const ms = ["Nord", "Sud"].flatMap((cf) => (Array.isArray(sim.bracket[cf][cle]) ? sim.bracket[cf][cle] : [sim.bracket[cf][cle]]));
-      ms.sort((a, b) => a.minute - b.minute);
+      const ms = GENRES.flatMap((g) => ["Nord", "Sud"].flatMap((cf) => { const x = G[g].bracket[cf][cle]; return Array.isArray(x) ? x : [x]; }));
+      const items = affiches(ms);
       steps.push({
-        titre: `Mois 3 · Playoffs, ${titre} (${jour(ms[0].date)})`, conf: "Tous", padBas: 190,
+        titre: `Mois 3 · Playoffs, ${titre} (${jour(ms[0].date)})`, conf: "Tous", padBas: 210,
         communes: [...new Set(ms.flatMap((m) => [EQ[m.dom].commune, EQ[m.ext].commune]))],
-        extra: dureeSequence(ms.length, "playoffs"),
-        texte: `${explic} Au programme : ${affiche(ms)}.`,
-        anim: () => sequence(ms, "playoffs", { scores: true }),
+        extra: dureeSequence(items.length, "playoffs"),
+        texte: `${explic} **${ms.length} matchs** (filles et garçons) sur ${items.length} affiches ; quand les mêmes clubs se retrouvent chez les filles et chez les garçons, les deux matchs se suivent sur le même terrain.`,
+        anim: () => sequence(items, "playoffs", { scores: true }),
       });
     };
-    tourPlayoffs("quarts", "quarts de finale", `Les qualifiés se croisent : le 1er d'une division reçoit le 4e de l'autre, le 2e reçoit le 3e. **Un seul match**, chez l'équipe la mieux classée.`);
+    tourPlayoffs("quarts", "quarts de finale", "Le 1er d'une division reçoit le 4e de l'autre, le 2e reçoit le 3e. Un seul match, chez le mieux classé.");
     tourPlayoffs("demis", "demi-finales", "Les vainqueurs des quarts s'affrontent dans chaque conférence.");
-    const fNord = sim.bracket.Nord.finale, fSud = sim.bracket.Sud.finale;
-    steps.push({
-      titre: `Mois 3 · Finales de conférence (${jour(fNord.date)})`, conf: "Tous", padBas: 190,
-      communes: [...new Set([fNord, fSud].flatMap((m) => [EQ[m.dom].commune, EQ[m.ext].commune]))],
-      extra: dureeSequence(2, "finale"),
-      texte: `Le titre de chaque conférence se joue. Les deux vainqueurs et les deux finalistes battus vont au **Final Four**. Au programme : ${affiche([fNord, fSud])}.`,
-      anim: () => sequence([fNord, fSud].sort((a, b) => a.minute - b.minute), "finale", { scores: true, epaisseur: 3.8 }),
-    });
+    tourPlayoffs("finale", "finales de conférence", "Les titres du Nord et du Sud se jouent ; vainqueurs et finalistes vont au Final Four.");
 
-    const ff = sim.ff, lieu = byId[S.finalFourLieu].nom;
-    const ffCommunes = [...new Set([ff.d1, ff.d2].flatMap((m) => [EQ[m.dom].commune, EQ[m.ext].commune]).concat(S.finalFourLieu))];
+    const lieu = byId[S.finalFourLieu].nom;
+    const ffSam = affiches(GENRES.flatMap((g) => [G[g].ff.d1, G[g].ff.d2]));
+    const ffDim = affiches(GENRES.flatMap((g) => [G[g].ff.pf, G[g].ff.fin]));
     steps.push({
-      titre: `Mois 4 · Final Four à ${lieu}, demi-finales (${jour(ff.d1.date)})`, conf: "Tous", communes: ffCommunes, padBas: 190,
-      extra: dureeSequence(2, "finale"),
-      texte: `Les 4 dernières équipes se retrouvent sur un même terrain, à **${lieu}**. Le champion d'une conférence affronte le finaliste de l'autre : ${affiche([ff.d1, ff.d2])}.`,
-      anim: () => sequence([ff.d1, ff.d2].sort((a, b) => a.minute - b.minute), "finale", { scores: true, epaisseur: 3.8, courbure: 0.28 }),
-    });
-    const champ = ff.fin.gagnant;
-    steps.push({
-      titre: `Mois 4 · Finale nationale (${jour(ff.fin.date)})`, conf: "Tous", communes: [S.finalFourLieu, EQ[ff.fin.dom].commune, EQ[ff.fin.ext].commune, EQ[ff.pf.dom].commune, EQ[ff.pf.ext].commune], padBas: 190,
-      extra: dureeSequence(2, "finale"),
-      texte: `D'abord le match pour la 3e place (${joli(ff.pf.dom)} - ${joli(ff.pf.ext)}, ${ff.pf.heure}), puis **la finale** : ${joli(ff.fin.dom)} - ${joli(ff.fin.ext)} à ${ff.fin.heure}.`,
-      anim: () => sequence([ff.pf, ff.fin].sort((a, b) => a.minute - b.minute), "finale", { scores: true, epaisseur: 4.2, courbure: 0.28 }),
+      titre: `Mois 4 · Final Four à ${lieu}, demi-finales (${jour(ffSam[0].date)})`, conf: "Tous", padBas: 210,
+      communes: [...new Set(ffSam.flatMap((m) => [EQ[m.dom].commune, EQ[m.ext].commune]).concat(S.finalFourLieu))],
+      extra: dureeSequence(ffSam.length, "finale"),
+      texte: `Les 4 derniers clubs de chaque genre se retrouvent sur **le terrain de ${lieu}**. Les 4 demi-finales s'enchaînent de 10h à 17h : ${GENRES.flatMap((g) => [G[g].ff.d1, G[g].ff.d2]).sort((a, b) => a.minute - b.minute).map((m) => `${m.heure} ${m.genre.toLowerCase()} ${joli(m.dom)} - ${joli(m.ext)}`).join(" ; ")}.`,
+      anim: () => sequence(ffSam, "finale", { scores: true, epaisseur: 3.8, courbure: 0.28 }),
     });
     steps.push({
-      titre: `Champion ${cat} : ${joli(champ)}`, conf: "Tous", communes: [EQ[champ].commune], extra: 2, maxZoom: 8,
-      texte: `**${joli(champ)}** (${ville(champ)}, ${EQ[champ].division}) remporte la saison simulée après ${sim.matchs.filter((m) => m.dom === champ || m.ext === champ).length} matchs. Sur toute la saison, les équipes ont parcouru environ **${fmt(kmTotal)} km**. Pour voir le calendrier complet, les classements et les coûts, ouvre les **tableaux de la simulation**.`,
-      anim: () => anneaux([{ commune: EQ[champ].commune, couleur: "#f0a630", label: `🏆 Champion ${esc(cat)}` }], "is-champ"),
+      titre: `Mois 4 · Finales nationales (${jour(ffDim[0].date)})`, conf: "Tous", padBas: 210,
+      communes: [S.finalFourLieu], maxZoom: 9,
+      extra: dureeSequence(ffDim.length, "finale"),
+      texte: `Le matin, les matchs pour la 3e place ; l'après-midi, **les finales** : ${GENRES.map((g) => `${G[g].ff.fin.heure} ${g.toLowerCase()} ${joli(G[g].ff.fin.dom)} - ${joli(G[g].ff.fin.ext)}`).join(" ; ")}.`,
+      anim: () => sequence(ffDim, "finale", { scores: true, epaisseur: 4.2, courbure: 0.28 }),
+    });
+    const cF = G.Filles.champion, cG = G["Garçons"].champion;
+    steps.push({
+      titre: `Champions ${cat} : ${joli(cF)} et ${joli(cG)}`, conf: "Tous", communes: [...new Set([EQ[cF].commune, EQ[cG].commune])], extra: 2, maxZoom: 8,
+      texte: `Chez les **filles**, **${joli(cF)}** (${ville(cF)}) ; chez les **garçons**, **${joli(cG)}** (${ville(cG)}) remportent la saison simulée. Sur toute la saison, les clubs ont parcouru environ **${fmt(kmTotal)} km**, filles et garçons ensemble. Le calendrier complet, les classements et les coûts sont dans la **simulation détaillée**.`,
+      anim: () => anneaux([{ commune: EQ[cF].commune, couleur: "#db2777", label: `🏆 Championnes ${esc(cat)} filles` }, { commune: EQ[cG].commune, couleur: "#f0a630", label: `🏆 Champions ${esc(cat)} garçons` }], "is-champ"),
     });
 
     return {
       steps,
-      intro: { kicker: `Saison ${cat} · simulation`, titre: "La saison en mouvement", sousTitre: `30 équipes, ${nbMatchs} matchs, du ${jour(sim.debut)} au ${jour(sim.fin)} ${sim.fin.getFullYear()}` },
+      intro: { kicker: `Saison ${cat} · filles et garçons · simulation`, titre: "La saison en mouvement", sousTitre: `30 clubs, ${nbMatchs} matchs, du ${jour(sim.debut)} au ${jour(sim.fin)} ${sim.fin.getFullYear()}` },
       onEnd: () => { layer.clearLayers(); document.body.classList.remove("sim-scores"); },
     };
   }
