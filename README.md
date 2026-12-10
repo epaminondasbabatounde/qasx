@@ -28,20 +28,20 @@ Le bouton **★ Proposition Foundation** (en haut à droite) ouvre le panneau de
 ### Présenter
 
 - **Présenter la proposition** : récit immersif en 18 étapes, en plein écran, qui avance tout seul. Il explique les choix de répartition région par région, puis les noms, le fonctionnement de la ligue et les prochaines étapes. Lien direct : `index.html#proposition-presentation`.
-- **Voir une saison en mouvement** (U13, U16 ou U18) : la saison simulée de la catégorie, animée sur la carte en 24 étapes : une par journée (samedi et dimanche), puis les playoffs, le Final Four et le champion. Les affiches passent **l'une après l'autre** (filles puis garçons), et la carte zoome sur chaque confrontation (le lieu du match et la ville de chaque équipe). Un bandeau en bas de l'écran donne l'heure, le lieu et l'affiche, explique le déplacement (km parcourus, départ la veille si l'équipe vient de trop loin), puis affiche le score. Sur la carte, le trajet se dessine et un ballon suit la route. La pause arrête aussi le défilement des matchs. Une saison complète dure environ 15 minutes ; on peut sauter des journées avec les points. La durée de chaque match se règle avec `SECONDES_PAR_MATCH` dans `saison-anim.js`. Lien direct : `index.html#saison-U13` (ou `U16`, `U18`).
+- **Voir une saison en mouvement** (U13, U16 ou U18) : la saison simulée de la catégorie, animée sur la carte étape par étape : une par journée (le samedi pour les matchs avec déplacement, le dimanche pour les derbies), puis les playoffs, le Final Four et le champion. Les affiches passent **l'une après l'autre** (filles puis garçons), et la carte zoome sur chaque confrontation (le lieu du match et la ville de chaque équipe). Un bandeau en bas de l'écran donne l'heure, le lieu et l'affiche, explique le déplacement (km parcourus, départ la veille si l'équipe vient de trop loin), puis affiche le score. Sur la carte, le trajet se dessine et un ballon suit la route. La pause arrête aussi le défilement des matchs. Une saison complète dure environ 15 minutes ; on peut sauter des journées avec les points. La durée de chaque match se règle avec `SECONDES_PAR_MATCH` dans `saison-anim.js`. Lien direct : `index.html#saison-U13` (ou `U16`, `U18`).
 - Pendant ces deux présentations : ⏸ Pause / ▶ Lecture (ou Espace), ◀ et Suivant ▶ (ou ← →), les points pour sauter à une étape, ⛶ pour le plein écran, Échap ou ✕ Quitter pour sortir. Chaque étape dure le temps de lire son texte (environ 3 mots par seconde, réglable avec `MOTS_PAR_SECONDE` dans `proposition.js`).
 - **Simulation détaillée de la saison** : la simulation détaillée en 6 onglets (Format, Calendrier, Classements, Playoffs et finales, Déplacements, Finances). Le bouton « ▶ Voir cette saison sur la carte » lance l'animation de la catégorie affichée, et « Tirer d'autres scores » refait un tirage. Lien direct : `index.html#simulation`.
 
-### Format alternatif : plateaux régionaux (optionnel)
+### Format alternatif : championnat régional (optionnel)
 
-Le panneau propose un **troisième bouton**, « Format alternatif : plateaux régionaux ». C'est une autre façon d'organiser la compétition pour réduire les coûts ; elle n'a pas été décidée en réunion.
+Le panneau propose un **troisième bouton**, « Format alternatif : championnat régional ». C'est une autre façon d'organiser la compétition pour réduire les coûts ; elle n'a pas été décidée en réunion.
 
 - 8 poules de 3 ou 4 clubs voisins, regroupées en 4 zones.
-- Le week-end, une poule se retrouve chez l'un de ses clubs : 2 rencontres le samedi, 2 le dimanche (filles puis garçons, sur un seul terrain). Un club ne fait qu'un trajet pour tout le week-end.
-- Calendrier : septembre, 3 plateaux de poule ; octobre, 2 week-ends inter-poules ; novembre, tournoi de zone ; décembre, Final Four au centre du pays (Dassa-Zoumè, hypothèse).
+- 8 poules de 3 ou 4 clubs voisins, en aller-retour (chaque paire se rencontre 2 fois, une fois chez chacun), puis une fois contre les clubs de la poule voisine (2 poules = 1 zone).
+- Phases finales : tournoi de zone (demi-finales un samedi chez le 1er de poule, finale le samedi suivant), puis Final Four au centre du pays (Dassa-Zoumè, hypothèse) : demi-finales un samedi, finales le samedi suivant.
 - Les boutons U13, U16 et U18 animent la saison sur la carte. « Comparer avec le format de la réunion » ouvre l'onglet **Comparer les 2 formats** (km, nuits, coûts, matchs). Dans les tableaux, le sélecteur en haut passe d'un format à l'autre.
-- Les deux formats comptent maintenant l'**hébergement** (`nuitClub`, 150 000 FCFA par nuit et par club, hypothèse) : départs la veille, et week-ends de plateau quand le club vient de loin. Les clubs proches rentrent dormir chez eux si c'est moins cher.
-- Poules, zones et lieu du Final Four : `proposition-data.js`, partie `simulation.formatB`. Liens directs : `index.html#saison-U13-plateaux` (ou U16, U18).
+- Les deux formats comptent l'**hébergement** (`nuitClub`, 150 000 FCFA par nuit et par club, hypothèse) : départ la veille si le club ne peut pas arriver à temps, nuit du samedi s'il ne peut pas être rentré avant `retourMax` (21h, hypothèse).
+- Poules, zones et lieu du Final Four : `proposition-data.js`, partie `simulation.formatB`. Liens directs : `index.html#saison-U13-regional` (ou U16, U18).
 
 ### Explorer la répartition
 
@@ -59,7 +59,9 @@ Le panneau propose un **troisième bouton**, « Format alternatif : plateaux ré
 
 Mois 1 : matchs de division. Mois 2 : matchs de conférence. Mois 3 : playoffs (quarts, demies, finales de conférence). Mois 4 : Final Four.
 
-**Filles et garçons, un seul terrain** : chaque club a une équipe filles et une équipe garçons. Chaque rencontre se joue filles puis garçons, à la suite, sur le seul terrain du lieu. Il y a 4 créneaux par jour (10h00, 11h45, 13h30, 15h15, week-end seulement), donc un terrain reçoit au plus 2 rencontres par jour ; le calendrier le respecte. Les classements, les playoffs et les champions sont séparés pour les filles et pour les garçons. Les deux équipes d'un club voyagent ensemble : un déplacement compte une fois, avec `busParDeplacement` véhicule(s). L'affiche dont le club visiteur vient de plus loin joue le plus tard ; s'il ne peut pas arriver à temps en partant à 6h, il part la veille. Au Final Four, les 4 demi-finales se jouent le samedi, les 3es places et les finales le dimanche.
+**Filles et garçons, un seul terrain** : chaque club a une équipe filles et une équipe garçons. Chaque rencontre se joue filles puis garçons, à la suite, sur le seul terrain du lieu. Il y a 4 créneaux par jour (10h00, 11h45, 13h30, 15h15, week-end seulement), donc un terrain reçoit au plus 2 rencontres par jour ; le calendrier le respecte. Les classements, les playoffs et les champions sont séparés pour les filles et pour les garçons. Les deux équipes d'un club voyagent ensemble : un déplacement compte une fois, avec `busParDeplacement` véhicule(s). L'affiche dont le club visiteur vient de plus loin joue le plus tard ; s'il ne peut pas arriver à temps en partant à 6h, il part la veille. 
+
+**Règle du week-end** : les clubs doivent être rentrés chez eux le dimanche (départ au plus tard le dimanche midi). Les matchs avec déplacement se jouent donc le **samedi** ; le **dimanche est réservé aux derbies** (clubs de la même ville). Un club joue une rencontre par week-end. Dans le format de la réunion, la conférence est donc réduite aux journées qui tiennent avant les phases finales (U13 : 4 sur 8 ; U16 et U18 : 2 sur 8), en gardant les plus courtes. Au Final Four, demi-finales un samedi, 3es places et finales le samedi suivant.
 
 ### Modifier
 

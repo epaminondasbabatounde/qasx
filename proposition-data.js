@@ -185,10 +185,10 @@ window.TSIMAP_PROPOSITION = {
     },
     nuitClub: 150000,                 // FCFA par nuit pour un club en déplacement (filles + garçons + staff, environ 30 personnes) (hypothèse)
 
-    /* FORMAT ALTERNATIF « plateaux régionaux » (proposition pour réduire les coûts, non décidé en réunion).
-     * Les clubs proches forment des poules de 3 ou 4. Chaque week-end, une poule se retrouve chez un de ses clubs :
-     * 2 rencontres le samedi, 2 le dimanche (filles puis garçons), sur le seul terrain du lieu.
-     * Un seul trajet par week-end au lieu d'un par match. */
+    /* FORMAT ALTERNATIF « régional » (proposition pour réduire les coûts, non décidé en réunion).
+     * Les clubs proches forment 8 poules de 3 ou 4 et jouent en aller-retour (le samedi, derbies le dimanche).
+     * Deux poules voisines forment une zone : matchs contre la poule voisine, puis tournoi de zone.
+     * Final Four au centre du pays. */
     formatB: {
       poules: {
         "Poule Atacora":          ["PENDJARI RANGERS", "AZIZA HUNTERS", "OYA STORMS"],
@@ -200,7 +200,7 @@ window.TSIMAP_PROPOSITION = {
         "Poule Littoral":         ["MAWU SUNRAYS", "NOKOUÉ FISHERS", "GLETI SCHOLARS", "OLOKUN DEPTHS"],
         "Poule Ouémé-Plateau":    ["OUÉMÉ CURRENTS", "OSUN HEALERS", "NAÉTÉ PEARLS", "YEWA GUARDIANS"],
       },
-      // Deux poules voisines forment une zone : matchs inter-poules en octobre, tournoi de zone en novembre
+      // Deux poules voisines forment une zone : matchs contre la poule voisine, puis tournoi de zone
       zones: [
         ["Zone Nord-Ouest", "Poule Atacora", "Poule Donga"],
         ["Zone Nord-Est", "Poule Alibori-Borgou", "Poule Borgou-Collines"],
@@ -235,6 +235,9 @@ window.TSIMAP_PROPOSITION = {
     creneaux: ["10:00", "11:45", "13:30", "15:15"],
     departMatin: "06:00",             // heure de départ du bus le jour du match (hypothèse)
     margeArrivee: 45,                 // minutes entre l'arrivée et le début du match (échauffement)
+    // Déplacements le samedi seulement ; le dimanche, uniquement des derbies (clubs de la même ville).
+    // Un club qui ne peut pas être rentré chez lui avant cette heure dort sur place et repart le dimanche matin (avant midi).
+    retourMax: "21:00",
   },
 
   principes: [
@@ -249,7 +252,7 @@ window.TSIMAP_PROPOSITION = {
     "30 noms d'équipes : les 15 de la Summer League + 15 nouveaux (divinités et cours d'eau du Bénin), chacun en garçons et en filles.",
     "Garçons et filles : chaque club doit avoir une équipe féminine.",
     "Catégories U13, U16, U18. Chaque rencontre entre deux clubs : un match filles puis un match garçons, à la suite, sur le même terrain (un seul terrain par lieu, au plus 2 rencontres par jour).",
-    "L'OBSSU libère week-ends et vacances scolaires ; 2 à 3 entraînements par semaine. En année scolaire, matchs seulement le week-end, de 10h à 17h.",
+    "L'OBSSU libère week-ends et vacances scolaires ; 2 à 3 entraînements par semaine. Matchs avec déplacement le samedi de 10h à 17h ; le dimanche, seulement les derbies (clubs de la même ville) ; les visiteurs repartent le dimanche avant midi.",
     "Saison de 4 mois : division (Nord-Est / Nord-Ouest, Sud-Est / Sud-Ouest), conférence, playoffs, finales.",
     "Licence à 25 000 FCFA (contre 1 000 aujourd'hui). Bourses OBSSU : 5 filles et 5 garçons par département, soit 120 bourses de 125 000 à 167 000 FCFA.",
     "Objectif : saison 2027-2028, sous réserve de l'accord de l'OBSSU.",

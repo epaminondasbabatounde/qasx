@@ -220,7 +220,7 @@
 
     steps.push({
       titre: `La saison ${cat} en un coup d'œil`, conf: "Tous", communes: tous,
-      texte: `**${nbMatchs} matchs**, **filles et garçons**, entre **30 clubs**, du **${SIM.fmtDate(sim.debut)}** au **${SIM.fmtDate(sim.fin)}**. Chaque rencontre se joue **filles puis garçons**, à la suite, sur le **seul terrain** du lieu, le week-end de 10h à 17h : un terrain reçoit donc au plus 2 rencontres par jour. Mois 1 : division. Mois 2 : conférence. Mois 3 : playoffs. Mois 4 : **Final Four**, entre le ${jour(new Date(cfg.finale[0] + "T12:00:00"))} et le ${jour(new Date(cfg.finale[1] + "T12:00:00"))}. Les scores sont tirés au hasard.`,
+      texte: `**${nbMatchs} matchs**, **filles et garçons**, entre **30 clubs**, du **${SIM.fmtDate(sim.debut)}** au **${SIM.fmtDate(sim.fin)}**. Chaque rencontre se joue **filles puis garçons** sur le seul terrain du lieu. Les matchs avec déplacement ont lieu **le samedi** de 10h à 17h ; **le dimanche, seulement les derbies**. Un club joue donc une rencontre par week-end : division, puis conférence (${sim.info.nConf} journée${sim.info.nConf > 1 ? "s" : ""} sur ${sim.info.nConfMax}, faute de samedis), playoffs et **Final Four**. Les scores sont tirés au hasard.`,
     });
     steps.push({
       titre: "Les 4 divisions", conf: "Tous", communes: tous, extra: 1,
@@ -238,12 +238,15 @@
       const veille = items.filter((r) => r.veille).length;
       const total = items.reduce((a, r) => a + km(r), 0) * 2;
       const dim = j.date.getDay() === 0;
-      const tetes = dim ? GENRES.map((g) => `${g.toLowerCase()} : ` + SIM.DIVS.map((d) => { const x = tete(g, j.date, d); return x ? `${joli(x.n)} (${x.v}-${x.d})` : ""; }).filter(Boolean).join(", ")) : [];
-      const mois = j.phase === "Division" ? "Mois 1 · Division" : "Mois 2 · Conférence";
+      const finWe = dim || !Object.values(parJour).some((x) => +x.date === +j.date + 864e5);
+      const tetes = finWe ? GENRES.map((g) => `${g.toLowerCase()} : ` + SIM.DIVS.map((d) => { const x = tete(g, j.date, d); return x ? `${joli(x.n)} (${x.v}-${x.d})` : ""; }).filter(Boolean).join(", ")) : [];
+      const mois = j.phase === "Division" ? "Division" : "Conférence";
       steps.push({
         titre: `${mois} · ${SIM.fmtDate(j.date).replace(/ \d{4}$/, "")}`, conf: "Tous", communes: tous, padBas: 210,
         extra: dureeSequence(items.length, "saison"),
-        texte: `**${items.length} rencontres**, soit **${items.length * 2} matchs** (filles puis garçons), de **${items[0].heure} à 17h** dans ${villes} villes${doubles ? `, dont ${doubles} terrain${doubles > 1 ? "s" : ""} qui reçoi${doubles > 1 ? "vent" : "t"} 2 rencontres (les 4 créneaux sont pris)` : ""}. **${fmt(total)} km** de route aller-retour${veille ? `, **${veille} club${veille > 1 ? "s" : ""} qui part${veille > 1 ? "ent" : ""} la veille**` : ""}.${tetes.length ? ` En tête après le week-end, ${tetes.join(" ; ")}.` : ""}`,
+        texte: dim
+          ? `**Dimanche : les derbies.** ${items.length} rencontre${items.length > 1 ? "s" : ""} entre clubs de la même ville (${[...new Set(items.map((r) => r.villeLieu))].join(", ")}), sans déplacement. Les visiteurs de la veille sont repartis le matin.${tetes.length ? ` En tête après le week-end, ${tetes.join(" ; ")}.` : ""}`
+          : `**${items.length} rencontres**, soit **${items.length * 2} matchs** (filles puis garçons), de **${items[0].heure} à 17h** dans ${villes} villes${doubles ? `, dont ${doubles} terrain${doubles > 1 ? "s" : ""} qui reçoi${doubles > 1 ? "vent" : "t"} 2 rencontres (les 4 créneaux sont pris)` : ""}. **${fmt(total)} km** de route aller-retour${veille ? `, **${veille} club${veille > 1 ? "s" : ""} qui part${veille > 1 ? "ent" : ""} la veille**` : ""}.`,
         anim: () => sequence(items, "saison"),
       });
     });
@@ -261,7 +264,7 @@
       const ms = GENRES.flatMap((g) => ["Nord", "Sud"].flatMap((cf) => { const x = G[g].bracket[cf][cle]; return Array.isArray(x) ? x : [x]; }));
       const items = affiches(ms);
       steps.push({
-        titre: `Mois 3 · Playoffs, ${titre} (${jour(ms[0].date)})`, conf: "Tous", padBas: 210,
+        titre: `Playoffs, ${titre} (${jour(ms[0].date)})`, conf: "Tous", padBas: 210,
         communes: [...new Set(ms.flatMap((m) => [EQ[m.dom].commune, EQ[m.ext].commune]))],
         extra: dureeSequence(items.length, "playoffs"),
         texte: `${explic} **${ms.length} matchs** (filles et garçons) sur ${items.length} affiches ; quand les mêmes clubs se retrouvent chez les filles et chez les garçons, les deux matchs se suivent sur le même terrain.`,
@@ -276,17 +279,17 @@
     const ffSam = affiches(GENRES.flatMap((g) => [G[g].ff.d1, G[g].ff.d2]));
     const ffDim = affiches(GENRES.flatMap((g) => [G[g].ff.pf, G[g].ff.fin]));
     steps.push({
-      titre: `Mois 4 · Final Four à ${lieu}, demi-finales (${jour(ffSam[0].date)})`, conf: "Tous", padBas: 210,
+      titre: `Final Four à ${lieu}, demi-finales (${jour(ffSam[0].date)})`, conf: "Tous", padBas: 210,
       communes: [...new Set(ffSam.flatMap((m) => [EQ[m.dom].commune, EQ[m.ext].commune]).concat(S.finalFourLieu))],
       extra: dureeSequence(ffSam.length, "finale"),
-      texte: `Les 4 derniers clubs de chaque genre se retrouvent sur **le terrain de ${lieu}**. Les 4 demi-finales s'enchaînent de 10h à 17h : ${GENRES.flatMap((g) => [G[g].ff.d1, G[g].ff.d2]).sort((a, b) => a.minute - b.minute).map((m) => `${m.heure} ${m.genre.toLowerCase()} ${joli(m.dom)} - ${joli(m.ext)}`).join(" ; ")}.`,
+      texte: `Les 4 derniers clubs de chaque genre se retrouvent sur **le terrain de ${lieu}**, un samedi. Les 4 demi-finales s'enchaînent de 10h à 17h : ${GENRES.flatMap((g) => [G[g].ff.d1, G[g].ff.d2]).sort((a, b) => a.minute - b.minute).map((m) => `${m.heure} ${m.genre.toLowerCase()} ${joli(m.dom)} - ${joli(m.ext)}`).join(" ; ")}.`,
       anim: () => sequence(ffSam, "finale", { scores: true, epaisseur: 3.8, courbure: 0.28 }),
     });
     steps.push({
-      titre: `Mois 4 · Finales nationales (${jour(ffDim[0].date)})`, conf: "Tous", padBas: 210,
+      titre: `Finales nationales (${jour(ffDim[0].date)})`, conf: "Tous", padBas: 210,
       communes: [S.finalFourLieu], maxZoom: 9,
       extra: dureeSequence(ffDim.length, "finale"),
-      texte: `Le matin, les matchs pour la 3e place ; l'après-midi, **les finales** : ${GENRES.map((g) => `${G[g].ff.fin.heure} ${g.toLowerCase()} ${joli(G[g].ff.fin.dom)} - ${joli(G[g].ff.fin.ext)}`).join(" ; ")}.`,
+      texte: `Le samedi suivant, au même endroit : le matin, les matchs pour la 3e place ; l'après-midi, **les finales** : ${GENRES.map((g) => `${G[g].ff.fin.heure} ${g.toLowerCase()} ${joli(G[g].ff.fin.dom)} - ${joli(G[g].ff.fin.ext)}`).join(" ; ")}.`,
       anim: () => sequence(ffDim, "finale", { scores: true, epaisseur: 4.2, courbure: 0.28 }),
     });
     const cF = G.Filles.champion, cG = G["Garçons"].champion;
@@ -303,7 +306,7 @@
     };
   }
 
-  /* ---------- Récit du format alternatif « plateaux régionaux » ---------- */
+  /* ---------- Récit du format alternatif « régional » ---------- */
   function programmeB(cat) {
     const sim = SIM.simuler(cat, "B");
     const G = sim.parGenre, GENRES = sim.genres, B = S.formatB;
@@ -313,8 +316,8 @@
     const bil = SIM.bilan(sim);
     const steps = [], tous = [];
     steps.push({
-      titre: `Format plateaux · saison ${cat} en un coup d'œil`, conf: "Tous", communes: tous,
-      texte: `**Format alternatif**, pensé pour **réduire les déplacements**. Au lieu d'un trajet pour chaque match, **les clubs voisins se retrouvent au même endroit pour tout le week-end** (un « plateau ») : 2 rencontres le samedi, 2 le dimanche, filles puis garçons, sur le seul terrain du club hôte. **${sim.matchs.length} matchs** du ${SIM.fmtDate(sim.debut)} au ${SIM.fmtDate(sim.fin)}, sur 7 week-ends seulement. Les scores sont tirés au hasard.`,
+      titre: `Format régional · saison ${cat} en un coup d'œil`, conf: "Tous", communes: tous,
+      texte: `**Format alternatif**, pensé pour **réduire les déplacements**. On joue **d'abord entre clubs voisins**, en aller-retour, puis contre la poule voisine ; les longs trajets sont réservés aux phases finales. Mêmes règles : déplacements **le samedi**, derbies le dimanche, filles puis garçons. **${sim.matchs.length} matchs** du ${SIM.fmtDate(sim.debut)} au ${SIM.fmtDate(sim.fin)}. Les scores sont tirés au hasard.`,
     });
     steps.push({
       titre: "8 poules de clubs voisins, 4 zones", conf: "Tous", communes: tous, extra: 2,
@@ -325,63 +328,62 @@
     sim.rencontres.forEach((r) => (parJour[r.date.toDateString()] ||= { date: r.date, phase: r.phase, rs: [] }).rs.push(r));
     Object.values(parJour).sort((a, b) => a.date - b.date).forEach((j) => {
       const items = j.rs.slice().sort((a, b) => a.minute - b.minute);
-      const hotes = [...new Set(items.map((r) => r.villeLieu))];
       const dim = j.date.getDay() === 0;
-      const total = items.filter((r) => !r.surPlace).reduce((a, r) => a + km(r), 0) * 2;
-      const mois = j.phase === "Poules" ? "Septembre · Plateaux de poule" : "Octobre · Plateaux inter-poules";
+      const total = items.reduce((a, r) => a + km(r), 0) * 2;
+      const lib = j.phase === "Poules" ? "Poules de voisins" : "Contre la poule voisine";
       steps.push({
-        titre: `${mois} · ${SIM.fmtDate(j.date).replace(/ \d{4}$/, "")}`, conf: "Tous", communes: tous, padBas: 210,
+        titre: `${lib} · ${SIM.fmtDate(j.date).replace(/ \d{4}$/, "")}`, conf: "Tous", communes: tous, padBas: 210,
         extra: dureeSequence(items.length, "saison"),
         texte: dim
-          ? `Deuxième jour des plateaux : **${items.length} rencontres** (${items.length * 2} matchs) dans les mêmes villes. Les clubs venus de loin ont **dormi sur place**, les clubs proches sont rentrés chez eux et reviennent : pas de nouveau long trajet.`
-          : `**${hotes.length} plateaux** ce week-end, à ${hotes.join(", ")}. **${items.length} rencontres** (${items.length * 2} matchs) aujourd'hui. Chaque club fait **un seul trajet** pour ses 2 rencontres du week-end : **${fmt(total)} km** aller-retour pour toute la ligue aujourd'hui.`,
+          ? `**Dimanche : les derbies** (${[...new Set(items.map((r) => r.villeLieu))].join(", ")}), sans déplacement.`
+          : `**${items.length} rencontres** (${items.length * 2} matchs) ${j.phase === "Poules" ? "entre clubs d'une même poule" : "entre deux poules voisines"}. Les trajets restent dans la région : **${fmt(total)} km** aller-retour pour toute la ligue aujourd'hui.`,
         anim: () => sequence(items, "saison"),
       });
     });
     const qual = GENRES.flatMap((g) => G[g].tables.flatMap((t) => t.lignes.slice(0, 2).map((l, r) => ({ g, n: l.nom, poule: t.div.nom, r: r + 1 }))));
     steps.push({
-      titre: "Fin des plateaux : les qualifiés", conf: "Tous", communes: [...new Set(qual.map((q) => EQ[q.n].commune))], extra: 2,
+      titre: "Fin de la saison régulière : les qualifiés", conf: "Tous", communes: [...new Set(qual.map((q) => EQ[q.n].commune))], extra: 2,
       texte: `Les **2 premiers de chaque poule** vont au tournoi de leur zone, chez les filles et chez les garçons. **Filles** : ${qual.filter((q) => q.g === "Filles").map((q) => joli(q.n)).join(", ")}. **Garçons** : ${qual.filter((q) => q.g === "Garçons").map((q) => joli(q.n)).join(", ")}.`,
       anim: () => anneaux([...new Map(qual.map((q) => [q.n, q])).values()].map((q) => ({ commune: EQ[q.n].commune, couleur: ZCOUL[zoneDe[q.poule]] })), "is-q"),
     });
-    const zSam = affiches(GENRES.flatMap((g) => G[g].zones.flatMap((z) => z.semis)));
-    const zDim = affiches(GENRES.flatMap((g) => G[g].zones.flatMap((z) => [z.pf, z.finale])));
+    const zSem = affiches(GENRES.flatMap((g) => G[g].zones.flatMap((z) => z.semis)));
+    const zFin = affiches(GENRES.flatMap((g) => G[g].zones.map((z) => z.finale)));
     steps.push({
-      titre: `Novembre · Tournois de zone, demi-finales (${jour(zSam[0].date)})`, conf: "Tous", padBas: 210,
-      communes: [...new Set(zSam.flatMap((m) => [EQ[m.dom].commune, EQ[m.ext].commune]))], extra: dureeSequence(zSam.length, "playoffs"),
-      texte: `Chaque zone joue son tournoi sur un week-end, chez le club le plus central : ${G.Filles.zones.map((z) => `${z.nom.replace("Zone ", "")} à ${z.finale.villeLieu}`).join(", ")}. Demi-finales le samedi.`,
-      anim: () => sequence(zSam, "playoffs", { scores: true }),
+      titre: `Tournois de zone, demi-finales (${jour(zSem[0].date)})`, conf: "Tous", padBas: 210,
+      communes: [...new Set(zSem.flatMap((m) => [EQ[m.dom].commune, EQ[m.ext].commune]))], extra: dureeSequence(zSem.length, "playoffs"),
+      texte: `Le 1er de chaque poule reçoit le 2e de la poule voisine. Un seul match, filles et garçons.`,
+      anim: () => sequence(zSem, "playoffs", { scores: true }),
     });
     steps.push({
-      titre: `Novembre · Tournois de zone, finales (${jour(zDim[0].date)})`, conf: "Tous", padBas: 210,
-      communes: [...new Set(zDim.flatMap((m) => [m.lieu]))], extra: dureeSequence(zDim.length, "playoffs"),
-      texte: `Les clubs sont restés sur place. 3es places le matin, **finales de zone** l'après-midi. Vainqueurs : filles ${G.Filles.zones.map((z) => joli(z.champion)).join(", ")} ; garçons ${G["Garçons"].zones.map((z) => joli(z.champion)).join(", ")}.`,
-      anim: () => sequence(zDim, "playoffs", { scores: true }),
+      titre: `Tournois de zone, finales (${jour(zFin[0].date)})`, conf: "Tous", padBas: 210,
+      communes: [...new Set(zFin.flatMap((m) => [EQ[m.dom].commune, EQ[m.ext].commune]))], extra: dureeSequence(zFin.length, "playoffs"),
+      texte: `Finales de zone chez le mieux classé. Vainqueurs : filles ${G.Filles.zones.map((z) => joli(z.champion)).join(", ")} ; garçons ${G["Garçons"].zones.map((z) => joli(z.champion)).join(", ")}.`,
+      anim: () => sequence(zFin, "playoffs", { scores: true }),
     });
     const lieu = byId[B.finalFourLieu].nom;
     const ffSam = affiches(GENRES.flatMap((g) => [G[g].ff.d1, G[g].ff.d2]));
-    const ffDim = affiches(GENRES.flatMap((g) => [G[g].ff.pf, G[g].ff.fin]));
+    const ffFin = affiches(GENRES.flatMap((g) => [G[g].ff.pf, G[g].ff.fin]));
     steps.push({
-      titre: `Décembre · Final Four à ${lieu} (${jour(ffSam[0].date)})`, conf: "Tous", padBas: 210,
+      titre: `Final Four à ${lieu}, demi-finales (${jour(ffSam[0].date)})`, conf: "Tous", padBas: 210,
       communes: [...new Set(ffSam.flatMap((m) => [EQ[m.dom].commune, EQ[m.ext].commune]).concat(B.finalFourLieu))], extra: dureeSequence(ffSam.length, "finale"),
-      texte: `Les 4 vainqueurs de zone, filles et garçons, au **centre du pays** pour réduire les trajets. Demi-finales le samedi : ${GENRES.flatMap((g) => [G[g].ff.d1, G[g].ff.d2]).sort((a, b) => a.minute - b.minute).map((m) => `${m.heure} ${m.genre.toLowerCase()} ${joli(m.dom)} - ${joli(m.ext)}`).join(" ; ")}.`,
+      texte: `Les 4 vainqueurs de zone, filles et garçons, **au centre du pays** pour que personne ne traverse tout le Bénin. Les 4 demi-finales s'enchaînent de 10h à 17h.`,
       anim: () => sequence(ffSam, "finale", { scores: true, epaisseur: 3.8, courbure: 0.28 }),
     });
     steps.push({
-      titre: `Décembre · Finales nationales (${jour(ffDim[0].date)})`, conf: "Tous", padBas: 210, communes: [B.finalFourLieu], maxZoom: 9,
-      extra: dureeSequence(ffDim.length, "finale"),
-      texte: `3es places le matin, **finales** l'après-midi : ${GENRES.map((g) => `${G[g].ff.fin.heure} ${g.toLowerCase()} ${joli(G[g].ff.fin.dom)} - ${joli(G[g].ff.fin.ext)}`).join(" ; ")}.`,
-      anim: () => sequence(ffDim, "finale", { scores: true, epaisseur: 4.2, courbure: 0.28 }),
+      titre: `Finales nationales (${jour(ffFin[0].date)})`, conf: "Tous", padBas: 210,
+      communes: [...new Set(ffFin.flatMap((m) => [EQ[m.dom].commune, EQ[m.ext].commune]).concat(B.finalFourLieu))], extra: dureeSequence(ffFin.length, "finale"),
+      texte: `Le samedi suivant, au même endroit : 3es places le matin, **finales** l'après-midi.`,
+      anim: () => sequence(ffFin, "finale", { scores: true, epaisseur: 4.2, courbure: 0.28 }),
     });
     const cF = G.Filles.champion, cG = G["Garçons"].champion;
     steps.push({
       titre: `Champions ${cat} : ${joli(cF)} et ${joli(cG)}`, conf: "Tous", communes: [...new Set([EQ[cF].commune, EQ[cG].commune])], extra: 2, maxZoom: 8,
-      texte: `Filles : **${joli(cF)}** (${ville(cF)}) ; garçons : **${joli(cG)}** (${ville(cG)}). Avec ce format, les clubs parcourent environ **${fmt(bil.kmTot)} km** sur la saison, et ${bil.solde < 0 ? `il manque environ **${fmt(-bil.solde)} FCFA**` : `il reste **${fmt(bil.solde)} FCFA**`} aux clubs (3 catégories) après transport et hébergement. Le détail et la comparaison avec le format de la réunion sont dans les tableaux, onglet **Comparer les 2 formats**.`,
+      texte: `Filles : **${joli(cF)}** (${ville(cF)}) ; garçons : **${joli(cG)}** (${ville(cG)}). Avec ce format, les clubs parcourent environ **${fmt(bil.kmTot)} km** sur la saison, et ${bil.solde < 0 ? `il manque environ **${fmt(-bil.solde)} FCFA**` : `il reste **${fmt(bil.solde)} FCFA**`} aux clubs (3 catégories) après transport et hébergement. La comparaison avec le format de la réunion est dans les tableaux, onglet **Comparer les 2 formats**.`,
       anim: () => anneaux([{ commune: EQ[cF].commune, couleur: "#db2777", label: `🏆 Championnes ${esc(cat)} filles` }, { commune: EQ[cG].commune, couleur: "#f0a630", label: `🏆 Champions ${esc(cat)} garçons` }], "is-champ"),
     });
     return {
       steps,
-      intro: { kicker: `Format plateaux · saison ${cat} · filles et garçons`, titre: "Moins de route, autant de basket", sousTitre: `30 clubs en 8 poules de voisins, ${sim.matchs.length} matchs sur 7 week-ends` },
+      intro: { kicker: `Format régional · saison ${cat} · filles et garçons`, titre: "Jouer près de chez soi", sousTitre: `30 clubs en 8 poules de voisins, ${sim.matchs.length} matchs` },
       onEnd: () => { layer.clearLayers(); document.body.classList.remove("sim-scores"); },
     };
   }
@@ -392,6 +394,6 @@
     if (b) { e.preventDefault(); SIM.fermer(); lancer(b.dataset.saison, b.dataset.fmt); }
   });
   window.TSIMAP_SAISON = { lancer, programme, programmeB };
-  const h = location.hash.match(/^#saison-(U1[368])(-plateaux)?$/);
+  const h = location.hash.match(/^#saison-(U1[368])(-regional|-plateaux)?$/);
   if (h) setTimeout(() => lancer(h[1], h[2] ? "B" : "A"), 600);
 })();

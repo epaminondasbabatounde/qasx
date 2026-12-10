@@ -199,8 +199,8 @@
           </div>
           <div class="prop-card prop-card-b">
             <span class="prop-card-ico">💡</span>
-            <span><b>Format alternatif : plateaux régionaux</b><small>Une autre façon d'organiser la compétition pour réduire les coûts : les clubs voisins se retrouvent au même endroit pour tout le week-end. Voir une saison :</small>
-              <span class="prop-cats">${cats.map(([c]) => `<button data-saison="${c}" data-fmt="B" title="Lancer la saison ${c} en format plateaux"><b>${c}</b><small>plateaux</small></button>`).join("")}</span>
+            <span><b>Format alternatif : championnat régional</b><small>Une autre façon d'organiser la compétition pour réduire les coûts : on joue d'abord entre clubs voisins, les longs trajets seulement pour les phases finales. Voir une saison :</small>
+              <span class="prop-cats">${cats.map(([c]) => `<button data-saison="${c}" data-fmt="B" title="Lancer la saison ${c} en format régional"><b>${c}</b><small>régional</small></button>`).join("")}</span>
               <button class="prop-link" id="prop-cmp">📊 Comparer avec le format de la réunion (km, coûts, matchs)</button>
             </span>
           </div>
