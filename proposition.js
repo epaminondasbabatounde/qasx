@@ -78,7 +78,7 @@
       const s = STATUTS[c.statut];
       c.rattaches.map((id) => byId[id]).filter(Boolean).forEach((v) => {
         L.polyline([v.coords, c.ville.coords], { pane: "propLinks", color: s.couleur, weight: 3, dashArray: "2 7", lineCap: "round", opacity: 0.9, interactive: false, className: "prop-link" }).addTo(layer);
-        L.circleMarker(v.coords, { pane: "propLinks", radius: 5, color: s.couleur, weight: 2, fillColor: "#fff", fillOpacity: 1 })
+        L.circleMarker(v.coords, { pane: "propLinks", radius: 5, color: s.couleur, weight: 2, fillColor: "#fff", fillOpacity: 1, className: "prop-link-pt" })
           .bindTooltip(`${esc(v.nom)} → ${esc(c.ville.nom)}`, { direction: "top" }).addTo(layer);
       });
       const n = c.places;
@@ -172,36 +172,60 @@
 
   function renderPanel() {
     const legende = Object.values(STATUTS).map((s) => `<span><i style="--c:${s.couleur}"></i>${esc(s.label)}</span>`).join("");
+    const nbEtapes = (P.presentation || []).length;
+    const minutes = Math.max(1, Math.round((P.presentation || []).reduce((n, x) => n + duree(x), 0) / 60));
+    const cats = P.simulation ? Object.entries(P.simulation.categories) : [];
+    const moisCourt = (iso) => ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][new Date(iso + "T12:00:00").getMonth()];
     panel.innerHTML = `
       <div class="prop-head">
-        <div><b>Proposition Foundation</b><small>${esc(P.titre)}</small></div>
+        <div><b>Proposition Foundation</b><small>Répartition des clubs et format de la ligue</small></div>
         <div class="prop-head-btns">
-          <button class="icon-btn prop-hide" id="prop-hide" title="${st.reduit ? "Afficher le panneau" : "Masquer le panneau (les clubs restent sur la carte)"}" aria-expanded="${!st.reduit}">${st.reduit ? "▾" : "▴"}</button>
-          <button class="icon-btn" id="prop-close" title="Quitter la proposition" aria-label="Fermer">✕</button>
+          <button class="prop-txtbtn" id="prop-hide" aria-expanded="${!st.reduit}" title="${st.reduit ? "Rouvrir le panneau" : "Réduire le panneau : les équipes restent sur la carte"}">${st.reduit ? "Ouvrir ▾" : "Réduire ▴"}</button>
+          <button class="prop-txtbtn" id="prop-close" title="Quitter la proposition et revenir à la carte des classes sportives">Fermer ✕</button>
         </div>
       </div>
-      <div class="segmented prop-seg" role="radiogroup" aria-label="Conférence">
-        ${["Tous", "Nord", "Sud"].map((c) => `<button role="radio" aria-checked="${st.conf === c}" data-conf="${c}">${c === "Tous" ? "Nord + Sud" : c}</button>`).join("")}
-      </div>
-      ${st.conf !== "Sud" ? bar("Nord") : ""}${st.conf !== "Nord" ? bar("Sud") : ""}
-      <div class="prop-tabs" role="tablist">
-        <button role="tab" aria-selected="${st.onglet === "repartition"}" data-tab="repartition">Répartition</button>
-        <button role="tab" aria-selected="${st.onglet === "equipes"}" data-tab="equipes">Équipes</button>
-        <button role="tab" aria-selected="${st.onglet === "principes"}" data-tab="principes">Principes &amp; ligue</button>
-        <button role="tab" aria-selected="${st.onglet === "suspens"}" data-tab="suspens">En suspens</button>
-      </div>
       <div class="prop-body">
+        <h4 class="prop-conf">Présenter</h4>
+        <div class="prop-launch">
+          ${nbEtapes ? `<button class="prop-card" id="prop-pres">
+            <span class="prop-card-ico">▶</span>
+            <span><b>Présenter la proposition</b><small>Les choix de répartition, région par région · ${nbEtapes} étapes, environ ${minutes} min</small></span>
+          </button>` : ""}
+          ${cats.length ? `<div class="prop-card prop-card-saison">
+            <span class="prop-card-ico">⚽</span>
+            <span><b>Voir une saison en mouvement</b><small>Les déplacements et les matchs animés sur la carte. Choisis la catégorie :</small>
+              <span class="prop-cats">${cats.map(([c, v]) => `<button data-saison="${c}" title="Lancer la saison ${c} animée"><b>${c}</b><small>${moisCourt(v.debut)} à ${moisCourt(v.finale[1])}</small></button>`).join("")}</span>
+            </span>
+          </div>
+          <button class="prop-card" id="prop-sim">
+            <span class="prop-card-ico prop-card-ico-sim">📅</span>
+            <span><b>Simulation détaillée de la saison</b><small>Calendrier complet (dates, heures, lieux, scores), classements, playoffs, Final Four, déplacements et finances, pour U13, U16 et U18</small></span>
+          </button>` : ""}
+        </div>
+        <h4 class="prop-conf">Explorer la répartition</h4>
+        <div class="segmented prop-seg" role="radiogroup" aria-label="Conférence">
+          ${["Tous", "Nord", "Sud"].map((c) => `<button role="radio" aria-checked="${st.conf === c}" data-conf="${c}">${c === "Tous" ? "Nord + Sud" : "Conférence " + c}</button>`).join("")}
+        </div>
+        ${st.conf !== "Sud" ? bar("Nord") : ""}${st.conf !== "Nord" ? bar("Sud") : ""}
+        <div class="prop-tabs" role="tablist">
+          <button role="tab" aria-selected="${st.onglet === "repartition"}" data-tab="repartition">Clubs</button>
+          <button role="tab" aria-selected="${st.onglet === "equipes"}" data-tab="equipes">Noms d'équipes</button>
+          <button role="tab" aria-selected="${st.onglet === "principes"}" data-tab="principes">Règles</button>
+          <button role="tab" aria-selected="${st.onglet === "suspens"}" data-tab="suspens">À trancher</button>
+        </div>
+        <div class="prop-tabbody">
         ${st.onglet === "repartition" ? repartition()
           : st.onglet === "equipes" ? equipesTab()
           : st.onglet === "principes" ? `<h4 class="prop-conf">Principes de répartition</h4>${liste(P.principes)}<h4 class="prop-conf">Format de la ligue</h4>${liste(P.ligue)}`
           : `<h4 class="prop-conf">Points à trancher</h4>${liste(P.suspens)}`}
+        </div>
       </div>
       <div class="prop-foot">
-        ${(P.presentation || []).length ? `<button class="map-btn primary prop-pres-btn" id="prop-pres">▶ Présenter la proposition</button>` : ""}
-        <div class="prop-legend">${legende}<span><i class="line"></i>Classe sportive rattachée</span></div>
-        <label class="check"><input type="checkbox" id="prop-fade" ${st.fade ? "checked" : ""}/> Estomper la carte de base</label>
+        <div class="prop-legend">${legende}</div>
+        <label class="check"><input type="checkbox" id="prop-fade" ${st.fade ? "checked" : ""}/> Estomper le reste de la carte</label>
       </div>`;
   }
+
 
   const pad = () => (window.innerWidth > 820 && !st.reduit ? [380, 0] : [0, 0]);
   /* Étiquettes toujours visibles : on choisit pour chacune le côté (droite, gauche, dessus, dessous)
@@ -288,14 +312,15 @@
   panel.addEventListener("change", (e) => {
     if (e.target.id === "prop-fade") { st.fade = e.target.checked; apply(); }
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && st.on && presI < 0 && document.getElementById("presenter").hidden) fermer(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && st.on && presI < 0 && !document.body.classList.contains("sim-open") && document.getElementById("presenter").hidden) fermer(); });
 
 
   /* ---------- Présentation commentée (immersive, défilement automatique) ----------
    * Par défaut la présentation avance toute seule : chaque étape dure le temps de lire son texte
    * (environ 3 mots par seconde) plus le temps du déplacement de la carte.
    * Pause / lecture, Précédent / Suivant et les points restent disponibles pour un pilotage manuel. */
-  const STEPS = P.presentation || [];
+  let STEPS = P.presentation || [];
+  let PROG = null, animCleanup = null, animToken = 0;
   const MOTS_PAR_SECONDE = 3;     // vitesse de lecture
   const TEMPS_VOL = 2.5;          // secondes ajoutées pour l'animation de la carte
   const DUREE_MIN = 8;
@@ -334,7 +359,8 @@
   const richText = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
   // Le texte apparaît phrase par phrase
   const phrases = (t) => richText(t).split(/(?<=[.!?:])\s+(?=[A-ZÀ-Ý«*<])/).map((x, k) => `<span class="pp-ph" style="--d:${0.35 + k * 0.55}s">${x} </span>`).join("");
-  const duree = (step) => Math.max(DUREE_MIN, step.texte.split(/\s+/).length / MOTS_PAR_SECONDE + TEMPS_VOL);
+  const duree = (step) => Math.max(DUREE_MIN, step.texte.split(/\s+/).length / MOTS_PAR_SECONDE + TEMPS_VOL + (step.extra || 0));
+  function stopAnim() { animToken++; if (animCleanup) { try { animCleanup(); } catch (e) { console.warn(e); } animCleanup = null; } }
 
   function tick(now) {
     if (presI < 0) return;
@@ -367,6 +393,7 @@
     presI = Math.max(0, Math.min(STEPS.length - 1, i));
     const step = STEPS[presI];
     map.closePopup();
+    stopAnim();
     // Transition de la carte de texte
     pres.classList.remove("pp-enter"); void pres.offsetWidth; pres.classList.add("pp-enter");
     st.conf = step.conf || "Tous";
@@ -388,10 +415,12 @@
     const pts = focus.size ? [...focus].map((id) => byId[id]).filter(Boolean).map((v) => v.coords) : visibles().map((c) => c.ville.coords);
     requestAnimationFrame(() => {
       const h = pres.offsetHeight + 30;
-      map.flyToBounds(L.latLngBounds(pts).pad(focus.size ? 0.35 : 0.08), {
-        maxZoom: focus.size ? 10 : 8, duration: 2.2, easeLinearity: 0.2, paddingTopLeft: [30, h], paddingBottomRight: [30, 20],
+      map.flyToBounds(L.latLngBounds(pts).pad(focus.size && focus.size <= 4 ? 0.35 : 0.08), {
+        maxZoom: step.maxZoom || (focus.size ? 10 : 8), duration: 2.2, easeLinearity: 0.2, paddingTopLeft: [30, h], paddingBottomRight: [30, step.padBas || 20],
       });
     });
+    // Animation propre à l'étape (ex. déplacements des équipes), lancée une fois la carte arrivée
+    if (step.anim) { const tk = animToken; setTimeout(() => { if (tk === animToken && presI >= 0) animCleanup = step.anim() || null; }, 2400); }
     startTimer();
   }
 
@@ -404,8 +433,15 @@
   }
   document.addEventListener("fullscreenchange", () => setTimeout(() => map.invalidateSize(), 120));
 
-  function presStart() {
+  const INTRO_DEFAUT = { kicker: "I AM Foundation", titre: "Proposition Foundation", sousTitre: "Ligue jeunes de basket du Bénin : 30 équipes, 15 au Nord, 15 au Sud" };
+  function presStart(prog) {
+    PROG = prog && prog.steps ? prog : null;
+    STEPS = PROG ? PROG.steps : (P.presentation || []);
     if (!STEPS.length) return;
+    if (!st.on) { st.on = true; apply(); }
+    const it = (PROG && PROG.intro) || INTRO_DEFAUT;
+    intro.innerHTML = `<div class="pp-intro-in"><span class="pp-kicker">${esc(it.kicker)}</span><h2>${esc(it.titre)}</h2><p>${esc(it.sousTitre)}</p></div>`;
+    document.body.classList.toggle("pp-saison", !!PROG);
     presSave = { conf: st.conf, reduit: st.reduit };
     toggleFull(true);
     document.body.classList.add("presenting", "prop-presenting");
@@ -427,6 +463,9 @@
     if (presI < 0) return;
     presI = -1;
     cancelAnimationFrame(timer.raf);
+    stopAnim();
+    if (PROG && PROG.onEnd) PROG.onEnd();
+    document.body.classList.remove("pp-saison");
     pres.hidden = true; intro.hidden = true; vignette.hidden = true;
     toggleFull(false);
     document.body.classList.remove("presenting", "prop-presenting");
@@ -448,12 +487,12 @@
     if (e.key === " ") { e.preventDefault(); setPause(!timer.paused); }
     if (e.key === "ArrowRight") { e.preventDefault(); presI === STEPS.length - 1 ? presEnd() : presShow(presI + 1); }
     if (e.key === "ArrowLeft") presShow(presI - 1);
-    if (e.key === "Escape" && !fullscreen()) presEnd();
+    if (e.key === "Escape") presEnd();
   });
   // Échap en plein écran : le navigateur quitte le plein écran ; on quitte aussi la présentation
   document.addEventListener("fullscreenchange", () => { if (!fullscreen() && presI >= 0 && document.body.dataset.ppFull === "1") presEnd(); document.body.dataset.ppFull = fullscreen() ? "1" : "0"; });
 
-  window.TSIMAP_PROP = { ouvrir, fermer, clubs: CLUBS, presenter: presStart };
+  window.TSIMAP_PROP = { ouvrir, fermer, clubs: CLUBS, presenter: presStart, lancer: (prog) => presStart(prog), markers, map, enPause: () => presI >= 0 && timer.paused, carte: () => pres };
   if (location.hash === "#proposition") setTimeout(ouvrir, 300);
   if (location.hash === "#proposition-presentation") setTimeout(() => { ouvrir(); setTimeout(presStart, 900); }, 300);
 })();

@@ -8,7 +8,7 @@ COPY outils/creer-mot-de-passe.sh /docker-entrypoint.d/40-creer-mot-de-passe.sh
 RUN chmod +x /docker-entrypoint.d/40-creer-mot-de-passe.sh
 
 # Fichiers du site (l'Excel source n'est pas copié dans l'image)
-COPY index.html styles.css script.js map3d.js data.js departements.js benin.js config.js proposition.js proposition-data.js /usr/share/nginx/html/
+COPY index.html styles.css script.js map3d.js data.js departements.js benin.js config.js proposition.js proposition-data.js simulation.js saison-anim.js /usr/share/nginx/html/
 
 EXPOSE 80
 

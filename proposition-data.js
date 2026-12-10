@@ -167,10 +167,47 @@ window.TSIMAP_PROPOSITION = {
     { titre: "Les noms : la culture béninoise", conf: "Tous", communes: [],
       texte: "Les **15 noms de la Summer League** sont repris, et **15 nouveaux** les complètent, sur la même idée : **divinités et cours d'eau du Bénin**. Les noms suivent la carte : la Pendjari à Tanguiéta, l'Okpara à Parakou, le Mono à Lokossa, le lac Nokoué à Cotonou, les rois d'Abomey à Abomey. La ligue prolonge la Summer League et reste attachée à la Foundation." },
     { titre: "Comment la ligue fonctionne", conf: "Tous", communes: [],
-      texte: "Catégories **U13, U16, U18**, garçons et filles. L'OBSSU garde son championnat scolaire et laisse **les week-ends et les vacances** à la ligue. Saison de 4 mois : division, conférence, playoffs, finales. Licence d'environ **50 000 FCFA** au lieu de 1 000, et **bourses OBSSU** pour envoyer les meilleurs élèves en club. La Foundation apporte le concept et l'expertise." },
+      texte: "Catégories **U13, U16, U18**, garçons et filles. L'OBSSU garde son championnat scolaire et laisse **les week-ends et les vacances** à la ligue. En année scolaire, les matchs se jouent **seulement le week-end, de 10h à 17h**. Saison de 4 mois : division, conférence, playoffs, finales. Licence à **25 000 FCFA** au lieu de 1 000. L'OBSSU finance **120 bourses** : **5 filles et 5 garçons par département**, de **125 000 à 167 000 FCFA** chacune, pour envoyer les meilleurs élèves des classes sportives en club. La Foundation apporte le concept et l'expertise." },
     { titre: "Prochaines étapes", conf: "Tous", communes: [],
       texte: "Faire trancher les choix restants par les associations, présenter la proposition à la **Fédération**, puis ensemble à l'**OBSSU**. Objectif : lancer la ligue pour la **saison 2027-2028**." },
   ],
+
+
+  /* Simulation de saison (bouton « Simulation de la saison » du panneau).
+   * Format décidé en réunion : 4 mois - division, conférence, playoffs, finales.
+   * Les valeurs marquées « hypothèse » n'ont pas été fixées en réunion : à ajuster. */
+  simulation: {
+    divisions: {
+      "Nord-Ouest": ["PENDJARI RANGERS", "AZIZA HUNTERS", "OYA STORMS", "LOKO ROOTS", "KOKOU BRAVES", "ESU TRICKSTERS", "GBADU DANCERS"],
+      "Nord-Est":   ["SOTA RIDERS", "MÉKROU FALLS", "OKPARA RAPIDS", "ORUNMILA STARS", "IBEJI YOUTH", "ORI DESTINIES", "OBATALA TITANS", "OGUN WARRIORS"],
+      "Sud-Ouest":  ["TOHOSSOU KINGS", "XEVIOSO ARTISANS", "SAKPATA EARTHSHAKERS", "DAMBALLAH WISDOM", "MONO MARINERS", "AGBÉ TIDES", "MAWU SUNRAYS", "LISSA RAINBOWS"],
+      "Sud-Est":    ["NOKOUÉ FISHERS", "GLETI SCHOLARS", "OLOKUN DEPTHS", "OUÉMÉ CURRENTS", "OSUN HEALERS", "NAÉTÉ PEARLS", "YEWA GUARDIANS"],
+    },
+    // Saison 2027-2028 par catégorie : 4 mois (division, conférence, playoffs, Final Four).
+    // finale = période dans laquelle se joue le Final Four.
+    categories: {
+      U13: { debut: "2027-09-01", finale: ["2027-12-18", "2027-12-30"] },   // septembre à décembre, finale du 18 au 30 décembre
+      U16: { debut: "2028-01-08", finale: ["2028-04-08", "2028-04-23"] },   // janvier à avril, finale pendant les congés de Pâques (Pâques : 16 avril 2028 ; dates des congés à caler sur le calendrier scolaire officiel)
+      U18: { debut: "2028-05-01", finale: ["2028-08-01", "2028-08-31"] },   // mai à août, finale en août
+    },
+    qualifiesParDivision: 4,          // playoffs : les 4 premiers de chaque division
+    finalFourLieu: "cotonou",         // hypothèse : lieu du Final Four national
+    licence: 25000,                   // FCFA par joueur
+    boursesParDepartement: 10,        // bourses OBSSU : 5 filles et 5 garçons par département (120 au total)
+    bourseMin: 125000,                // FCFA par bourse (fourchette basse)
+    bourseMax: 167000,                // FCFA par bourse (fourchette haute)
+    joueursParEquipe: 12,             // hypothèse
+    partFederation: 20,               // % de la licence pour la Fédération (hypothèse : « la FED prend une partie »)
+    coutKm: 400,                      // FCFA par km parcouru en minibus (hypothèse)
+    busPartage: false,                // true : garçons et filles d'une catégorie voyagent ensemble
+    vitesseBus: 50,                   // km/h moyens sur route (hypothèse)
+    facteurRoute: 1.3,                // distance route ≈ distance à vol d'oiseau × 1,3
+    // Horaires : en année scolaire, matchs seulement le week-end, de 10h à 17h.
+    // Un créneau = 1h30 de match + 15 min de battement ; le dernier se termine à 17h.
+    creneaux: ["10:00", "11:45", "13:30", "15:15"],
+    departMatin: "06:00",             // heure de départ du bus le jour du match (hypothèse)
+    margeArrivee: 45,                 // minutes entre l'arrivée et le début du match (échauffement)
+  },
 
   principes: [
     "Chaque CEG à classe sportive oriente ses meilleurs éléments vers un club proche, qui devient le club de référence de la ligue.",
@@ -184,9 +221,9 @@ window.TSIMAP_PROPOSITION = {
     "30 noms d'équipes : les 15 de la Summer League + 15 nouveaux (divinités et cours d'eau du Bénin), chacun en garçons et en filles.",
     "Garçons et filles : chaque club doit avoir une équipe féminine.",
     "Catégories U13, U16, U18.",
-    "L'OBSSU libère week-ends et vacances scolaires ; 2 à 3 entraînements par semaine, matchs le week-end.",
+    "L'OBSSU libère week-ends et vacances scolaires ; 2 à 3 entraînements par semaine. En année scolaire, matchs seulement le week-end, de 10h à 17h.",
     "Saison de 4 mois : division (Nord-Est / Nord-Ouest, Sud-Est / Sud-Ouest), conférence, playoffs, finales.",
-    "Licence proposée d'environ 50 000 FCFA (contre 1 000 aujourd'hui) ; bourses OBSSU vers les associations.",
+    "Licence à 25 000 FCFA (contre 1 000 aujourd'hui). Bourses OBSSU : 5 filles et 5 garçons par département, soit 120 bourses de 125 000 à 167 000 FCFA.",
     "Objectif : saison 2027-2028, sous réserve de l'accord de l'OBSSU.",
   ],
 

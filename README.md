@@ -23,13 +23,41 @@ Elle ne reprend aucune de ses données.
 
 ## Proposition de la réunion du 10 décembre 2026
 
-- Bouton **★ Proposition Foundation** (en haut à droite de la carte), ou lien direct **`index.html#proposition`**.
-- Affiche les clubs proposés pour la future ligue, avec une couleur par statut : vert pour un club retenu, orange pour une association à choisir, bleu pour des clubs à constituer par regroupement (le chiffre donne le nombre de places), rouge en pointillés pour une association à créer.
-- Les pointillés relient chaque classe sportive isolée au club vers lequel elle oriente ses talents (ex. Taïacou → Tanguiéta, Ouèssè → Savalou).
-- Le panneau donne le décompte par conférence (Nord : 15 places sur 15, Sud : 15 places sur 15). Il a trois onglets : Répartition (un clic zoome sur le club), Principes & ligue, En suspens. L'option « Estomper la carte de base » fait ressortir la proposition. Le bouton ▴ en haut du panneau le réduit à son titre (les clubs restent sur la carte) ; ▾ le rouvre.
-- Chaque club porte un nom d'équipe de la ligue (en BOY et en GIRL) : les 15 noms de la Summer League et 15 nouveaux noms (divinités et cours d'eau du Bénin). L'onglet **Équipes** donne la liste des 30 noms, le club de chacun et l'explication de chaque nom.
-- **▶ Présenter la proposition** (en bas du panneau) : présentation immersive en 18 étapes, en plein écran, qui avance toute seule. Chaque étape dure le temps de lire son texte (environ 3 mots par seconde, réglable en haut de la partie présentation de `proposition.js`). La carte vole vers les clubs de l'étape, les met en avant et estompe les autres ; le texte apparaît phrase par phrase. Pilotage manuel : ⏸ Pause / ▶ Lecture (ou Espace), ◀ et Suivant ▶ (ou les flèches ← →), les points pour sauter à une étape, ⛶ pour le plein écran, Échap ou ✕ pour quitter. Lien direct : `index.html#proposition-presentation`. Les textes se modifient dans `proposition-data.js` (partie `presentation`, le gras s'écrit `**comme ceci**`).
-- Les données sont dans **`proposition-data.js`**. Ce fichier se modifie à la main : quand une association est choisie, on passe son statut à `"retenu"` et on renseigne `club`. Il n'est pas régénéré par `generer_data.py`.
+Le bouton **★ Proposition Foundation** (en haut à droite) ouvre le panneau de la proposition. On peut aussi l'ouvrir directement avec le lien `index.html#proposition`. Quand la proposition est ouverte, les boutons de la carte de base (Tout afficher, Présenter la carte, Vue 3D) sont masqués. En haut du panneau, **Réduire** le replie (les équipes restent sur la carte) et **Fermer** revient à la carte des classes sportives.
+
+### Présenter
+
+- **Présenter la proposition** : récit immersif en 18 étapes, en plein écran, qui avance tout seul. Il explique les choix de répartition région par région, puis les noms, le fonctionnement de la ligue et les prochaines étapes. Lien direct : `index.html#proposition-presentation`.
+- **Voir une saison en mouvement** (U13, U16 ou U18) : la saison simulée de la catégorie, animée sur la carte en 24 étapes : une par journée (samedi et dimanche), puis les playoffs, le Final Four et le champion. Les matchs passent **l'un après l'autre**, et la carte zoome sur chaque confrontation (le lieu du match et la ville de chaque équipe). Un bandeau en bas de l'écran donne l'heure, le lieu et l'affiche, explique le déplacement (km parcourus, départ la veille si l'équipe vient de trop loin), puis affiche le score. Sur la carte, le trajet se dessine et un ballon suit la route. La pause arrête aussi le défilement des matchs. Une saison complète dure environ 15 minutes ; on peut sauter des journées avec les points. La durée de chaque match se règle avec `SECONDES_PAR_MATCH` dans `saison-anim.js`. Lien direct : `index.html#saison-U13` (ou `U16`, `U18`).
+- Pendant ces deux présentations : ⏸ Pause / ▶ Lecture (ou Espace), ◀ et Suivant ▶ (ou ← →), les points pour sauter à une étape, ⛶ pour le plein écran, Échap ou ✕ Quitter pour sortir. Chaque étape dure le temps de lire son texte (environ 3 mots par seconde, réglable avec `MOTS_PAR_SECONDE` dans `proposition.js`).
+- **Simulation détaillée de la saison** : la simulation détaillée en 6 onglets (Format, Calendrier, Classements, Playoffs et finales, Déplacements, Finances). Le bouton « ▶ Voir cette saison sur la carte » lance l'animation de la catégorie affichée, et « Tirer d'autres scores » refait un tirage. Lien direct : `index.html#simulation`.
+
+### Explorer la répartition
+
+- Filtre Nord + Sud / Conférence Nord / Conférence Sud, avec le décompte des places (15 et 15).
+- Onglets **Clubs** (un clic zoome sur le club), **Noms d'équipes** (les 30 noms et leur explication), **Règles** et **À trancher**.
+- Couleurs : vert pour un club retenu, orange pour une association à choisir, bleu pour des clubs à constituer par regroupement (le chiffre donne le nombre de places), rouge en pointillés pour une association à créer. Les pointillés classe sportive → club n'apparaissent que pendant la présentation.
+
+### Calendrier simulé (saison 2027-2028)
+
+| Catégorie | Saison | Final Four |
+|---|---|---|
+| U13 | septembre à décembre 2027 | dans la période du 18 au 30 décembre (simulé les 18 et 19 décembre) |
+| U16 | janvier à avril 2028 | pendant les congés de Pâques (période retenue : 8 au 23 avril, autour de Pâques le 16 avril ; à caler sur le calendrier scolaire officiel) |
+| U18 | mai à août 2028 | en août |
+
+Mois 1 : matchs de division. Mois 2 : matchs de conférence. Mois 3 : playoffs (quarts, demies, finales de conférence). Mois 4 : Final Four.
+
+**Horaires** : en année scolaire, on joue seulement le week-end, de 10h à 17h. Il y a 4 créneaux par terrain et par jour (10h00, 11h45, 13h30, 15h15). L'équipe qui vient de plus loin joue le plus tard. Si elle ne peut pas arriver à temps en partant à 6h, elle part la veille. Au Final Four, les demies et les finales se jouent à 13h30 et 15h15. Ces réglages sont dans `proposition-data.js` (`creneaux`, `departMatin`, `margeArrivee`).
+
+### Modifier
+
+Tout se trouve dans **`proposition-data.js`**, qui se modifie à la main et n'est pas régénéré par `generer_data.py` :
+
+- `clubs` : clubs, statuts et noms d'équipes ;
+- `nomsEquipes` : explication de chaque nom ;
+- `presentation` : textes du récit (le gras s'écrit `**comme ceci**`) ;
+- `simulation` : divisions, dates par catégorie, licence (25 000 FCFA), bourses OBSSU (10 par département, de 125 000 à 167 000 FCFA) et hypothèses de transport.
 
 ## Présenter et exporter
 
