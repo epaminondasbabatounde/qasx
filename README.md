@@ -36,7 +36,7 @@ Le bouton **★ Proposition Foundation** (en haut à droite) ouvre le panneau de
 
 - Filtre Nord + Sud / Conférence Nord / Conférence Sud, avec le décompte des places (15 et 15).
 - Onglets **Clubs** (un clic zoome sur le club), **Noms d'équipes** (les 30 noms et leur explication), **Règles** et **À trancher**.
-- Couleurs : vert pour un club retenu, orange pour une association à choisir, bleu pour des clubs à constituer par regroupement (le chiffre donne le nombre de places), rouge en pointillés pour une association à créer. Les pointillés classe sportive → club n'apparaissent que pendant la présentation.
+- Couleurs : vert pour un club retenu, orange pour une association à choisir, bleu pour des clubs à constituer par regroupement (le chiffre donne le nombre de places), rouge en pointillés pour une association à créer. Les pointillés classe sportive → club n'apparaissent que pendant la présentation de la proposition, à l'étape qui présente leur zone (ex. Ouèssè → Savalou à l'étape Collines).
 
 ### Calendrier simulé (saison 2027-2028)
 

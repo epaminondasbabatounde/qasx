@@ -77,8 +77,8 @@
     visibles().forEach((c) => {
       const s = STATUTS[c.statut];
       c.rattaches.map((id) => byId[id]).filter(Boolean).forEach((v) => {
-        L.polyline([v.coords, c.ville.coords], { pane: "propLinks", color: s.couleur, weight: 3, dashArray: "2 7", lineCap: "round", opacity: 0.9, interactive: false, className: "prop-link" }).addTo(layer);
-        L.circleMarker(v.coords, { pane: "propLinks", radius: 5, color: s.couleur, weight: 2, fillColor: "#fff", fillOpacity: 1, className: "prop-link-pt" })
+        L.polyline([v.coords, c.ville.coords], { pane: "propLinks", color: s.couleur, weight: 3, dashArray: "2 7", lineCap: "round", opacity: 0.9, interactive: false, className: `prop-link prop-link-${c.id}` }).addTo(layer);
+        L.circleMarker(v.coords, { pane: "propLinks", radius: 5, color: s.couleur, weight: 2, fillColor: "#fff", fillOpacity: 1, className: `prop-link-pt prop-link-${c.id}` })
           .bindTooltip(`${esc(v.nom)} → ${esc(c.ville.nom)}`, { direction: "top" }).addTo(layer);
       });
       const n = c.places;
@@ -404,6 +404,8 @@
       const inFocus = !focus.size || focus.has(c.commune) || c.rattaches.some((r) => focus.has(r));
       el.classList.toggle("prop-dim", !inFocus);
       el.classList.toggle("prop-focus", focus.size > 0 && inFocus);
+      // Pointillés classe sportive → club : seulement pour la zone présentée à cette étape
+      document.querySelectorAll(`.prop-link-${c.id}`).forEach((p) => p.classList.toggle("is-on", !PROG && focus.size > 0 && inFocus));
     });
     document.getElementById("pp-step").textContent = `${presI + 1} / ${STEPS.length}`;
     document.getElementById("pp-title").textContent = step.titre;

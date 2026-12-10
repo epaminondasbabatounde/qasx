@@ -660,8 +660,9 @@ body.prop-presenting path.prop-link { animation: ppFlow 1.2s linear infinite; }
 .sim-params label.sim-chk input { width: auto; }
 
 /* Pointillés classe sportive → club : visibles seulement pendant la présentation animée */
-body:not(.prop-presenting) .leaflet-pane path.prop-link,
-body:not(.prop-presenting) .leaflet-pane path.prop-link-pt { display: none; }
+/* Pointillés : masqués partout, sauf pour la zone de l'étape en cours de présentation */
+.leaflet-pane path.prop-link, .leaflet-pane path.prop-link-pt { display: none; }
+body.prop-presenting .leaflet-pane path.prop-link.is-on, body.prop-presenting .leaflet-pane path.prop-link-pt.is-on { display: inline; }
 
 /* ===== Saison animée ===== */
 .leaflet-pane path.sim-arc { stroke-linecap: round; filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
