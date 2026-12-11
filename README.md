@@ -32,6 +32,16 @@ Le bouton **★ Proposition Foundation** (en haut à droite) ouvre le panneau de
 - Pendant ces deux présentations : ⏸ Pause / ▶ Lecture (ou Espace), ◀ et Suivant ▶ (ou ← →), les points pour sauter à une étape, ⛶ pour le plein écran, Échap ou ✕ Quitter pour sortir. Chaque étape dure le temps de lire son texte (environ 3 mots par seconde, réglable avec `MOTS_PAR_SECONDE` dans `proposition.js`).
 - **Simulation détaillée de la saison** : la simulation détaillée en 6 onglets (Format, Calendrier, Classements, Playoffs et finales, Déplacements, Finances). Le bouton « ▶ Voir cette saison sur la carte » lance l'animation de la catégorie affichée, et « Tirer d'autres scores » refait un tirage. Lien direct : `index.html#simulation`.
 
+### Option 3 : format de la réunion allégé
+
+Troisième carte du panneau, « Option 3 : le format de la réunion, allégé ». On garde la structure décidée en réunion (2 conférences, les 4 mêmes divisions, playoffs, Final Four) et on retire ce qui coûte le plus :
+- **pas de phase de conférence** (les longs trajets vers l'autre division) ;
+- **matchs de proximité** sur les samedis libres : contre un voisin de l'autre division à moins de `proximiteKm` km, hors classement ;
+- **playoffs courts** : les 2 premiers de chaque division, demi-finales croisées chez le 1er, finale de conférence ;
+- **Final Four au centre** (Dassa-Zoumè, hypothèse).
+
+Réglages : `proposition-data.js`, partie `simulation.formatC`. Liens directs : `index.html#saison-U13-allege` (ou U16, U18). L'onglet « Comparer les 3 formats » des tableaux met les trois options côte à côte.
+
 ### Format alternatif : championnat régional (optionnel)
 
 Le panneau propose un **troisième bouton**, « Format alternatif : championnat régional ». C'est une autre façon d'organiser la compétition pour réduire les coûts ; elle n'a pas été décidée en réunion.

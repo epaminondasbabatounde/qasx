@@ -83,8 +83,8 @@
   const hh = (t) => `${Math.floor(t / 60)}h${String(t % 60).padStart(2, "0")}`;
 
   function simuler(cat = etat.categorie, format = etat.format) {
-    const B = format === "B";
-    const R = rng(etat.graine + (B ? 7 : 0) + Object.keys(S.categories).indexOf(cat) * 101);
+    const B = format === "B", C = format === "C", FC = S.formatC || {};
+    const R = rng(etat.graine + (B ? 7 : C ? 13 : 0) + Object.keys(S.categories).indexOf(cat) * 101);
     const force = Object.fromEntries(GENRES.map((g) => [g, Object.fromEntries(EQUIPES.map((e) => [e.nom, 0.82 + R() * 0.36]))]));
     const bruit = () => (R() + R() + R() - 1.5) * 9;
     function jouer(genre, dom, ext, lieu) {
@@ -101,7 +101,7 @@
     const finales = premierSamedi(CAT.finale[0]);
     const samedis = [];
     for (let d = premierSamedi(CAT.debut); d <= finales; d = addDays(d, 7)) samedis.push(d);
-    const NFIN = B ? 4 : 5;   // samedis réservés aux phases finales
+    const NFIN = B ? 4 : C ? 2 + Math.log2(FC.qualifiesParDivision || 2) + (FC.finaleSeule ? 0 : 1) : 5;   // samedis réservés aux phases finales
     const nReg = samedis.length - NFIN;
     const derby = (x, y) => EQ[x].commune === EQ[y].commune;
     const matchs = [], rencontres = [];
@@ -131,7 +131,7 @@
       groupes = DIVS;
       const nDiv = Math.max(...DIVS.map((d) => rondes(d.equipes).length));
       const nConfMax = Math.max(...["Nord", "Sud"].map((cf) => { const [A2, B2] = DIVS.filter((d) => d.conference === cf); return Math.max(A2.equipes.length, B2.equipes.length); }));
-      const nConf = Math.max(0, Math.min(nConfMax, nReg - nDiv));
+      const nConf = Math.max(0, Math.min(nConfMax, nReg - nDiv, C ? (FC.journeesConference ?? 0) : 99));
       info = { nDiv, nConf, nConfMax, nReg };
       DIVS.forEach((d) => rondes(d.equipes).forEach((ronde, r) => ronde.forEach((pr) => rencontre(pr, samedis[r], "Division", d.nom))));
       ["Nord", "Sud"].forEach((cf) => {
@@ -141,6 +141,23 @@
           .sort((a, b) => a.km - b.km).slice(0, nConf).map((x) => x.ronde);
         rs.forEach((ronde, r) => ronde.forEach((pr) => rencontre(pr, samedis[nDiv + r], "Conférence", "Conférence " + cf)));
       });
+      if (C && FC.proximiteKm) {
+        // Journées de proximité : sur les samedis libres, chaque club rencontre le club le plus proche
+        // de l'autre division de sa conférence (jamais deux fois le même), seulement si le trajet est court.
+        const deja = new Set();
+        const libres = nReg - nDiv - nConf;
+        info.nProx = 0;
+        for (let j = 0; j < libres; j++) {
+          const paires = [];
+          ["Nord", "Sud"].forEach((cf) => { const [A2, B2] = DIVS.filter((d) => d.conference === cf);
+            A2.equipes.forEach((x) => B2.equipes.forEach((y) => { const km = kmRoute(EQ[x].coords, EQ[y].coords); if (km <= FC.proximiteKm && !deja.has(x + "|" + y)) paires.push([x, y, km]); })); });
+          paires.sort((u, v) => u[2] - v[2]);
+          const pris = new Set(); let n = 0;
+          paires.forEach(([x, y]) => { if (pris.has(x) || pris.has(y)) return; pris.add(x); pris.add(y); deja.add(x + "|" + y); rencontre([x, y], samedis[nDiv + nConf + j], "Proximité", "Conférence " + EQ[x].conference); n++; });
+          if (!n) break;
+          info.nProx++;
+        }
+      }
     } else {
       // FORMAT RÉGIONAL : poules de voisins en aller-retour, puis la poule voisine de la zone
       const FB = S.formatB;
@@ -159,7 +176,7 @@
     // Classements (par genre)
     const tables = {};
     GENRES.forEach((g) => {
-      const reg = matchs.filter((m) => m.genre === g);
+      const reg = matchs.filter((m) => m.genre === g && m.phase !== "Proximité");
       tables[g] = groupes.map((p) => {
         const t = Object.fromEntries(p.equipes.map((n) => [n, { nom: n, j: 0, v: 0, d: 0, pp: 0, pc: 0 }]));
         reg.forEach((m) => [[m.dom, m.sd, m.se], [m.ext, m.se, m.sd]].forEach(([n, a, c]) => { if (!t[n]) return; t[n].j++; t[n].pp += a; t[n].pc += c; if (a > c) t[n].v++; else t[n].d++; }));
@@ -170,7 +187,35 @@
     const chez = (a, b) => a;   // la phase finale se joue chez le mieux classé (premier nommé)
     const sF = samedis.length - 1;   // samedi des finales
     const parGenre = {};
-    if (!B) {
+    if (C) {
+      // FORMAT ALLÉGÉ : mêmes divisions, playoffs courts, finales au centre
+      const q = FC.qualifiesParDivision || 2, L = FC.finalFourLieu;
+      GENRES.forEach((g) => {
+        const bracket = {};
+        const k0 = sF - (NFIN - 1);
+        ["Nord", "Sud"].forEach((cf) => {
+          const [A2, B2] = tables[g].filter((t) => t.div.conference === cf).map((t) => t.lignes.slice(0, q).map((l) => l.nom));
+          const tour = (paires, k, nomTour) => paires.map(([x, y]) => ajoute(jouer(g, x, y, EQ[x].commune), "Playoffs", samedis[k], { groupe: `Conférence ${cf}`, tour: nomTour }));
+          let k = k0, quarts = [];
+          let tete = [[A2[0], B2[1]], [B2[0], A2[1]]];
+          if (q === 4) { quarts = tour([[A2[0], B2[3]], [B2[1], A2[2]], [B2[0], A2[3]], [A2[1], B2[2]]], k++, "Quart de finale"); tete = [[quarts[0].gagnant, quarts[1].gagnant], [quarts[2].gagnant, quarts[3].gagnant]]; }
+          const demis = tour(tete, k++, "Demi-finale");
+          const finale = tour([[demis[0].gagnant, demis[1].gagnant]], k, "Finale de conférence")[0];
+          bracket[cf] = { quarts, demis, finale, champion: finale.gagnant, second: finale.perdant };
+        });
+        let ff;
+        if (FC.finaleSeule) {
+          ff = { fin: ajoute(jouer(g, bracket.Nord.champion, bracket.Sud.champion, L), "Final Four", samedis[sF], { tour: "Finale nationale" }) };
+        } else {
+          const d1 = ajoute(jouer(g, bracket.Nord.champion, bracket.Sud.second, L), "Final Four", samedis[sF - 1], { tour: "Demi-finale nationale" });
+          const d2 = ajoute(jouer(g, bracket.Sud.champion, bracket.Nord.second, L), "Final Four", samedis[sF - 1], { tour: "Demi-finale nationale" });
+          const pf = ajoute(jouer(g, d1.perdant, d2.perdant, L), "Final Four", samedis[sF], { tour: "Match pour la 3e place" });
+          const fin = ajoute(jouer(g, d1.gagnant, d2.gagnant, L), "Final Four", samedis[sF], { tour: "Finale nationale" });
+          ff = { d1, d2, pf, fin };
+        }
+        parGenre[g] = { tables: tables[g], bracket, ff, champion: ff.fin.gagnant };
+      });
+    } else if (!B) {
       const q = S.qualifiesParDivision;
       GENRES.forEach((g) => {
         const bracket = {};
@@ -241,7 +286,7 @@
     });
     matchs.sort((a, b) => a.date - b.date || a.minute - b.minute || a.lieu.localeCompare(b.lieu));
     rencontres.forEach((r) => { r.heure = r.jeux[0].heure; r.minute = r.jeux[0].minute; r.veille = r.jeux[0].veille; r.trajet = r.jeux[0].trajet; });
-    return { format: B ? "B" : "A", matchs, rencontres, parGenre, groupes, poules: B ? groupes : undefined, conflits, info, samedis, debut: samedis[0], fin: samedis[sF], genres: GENRES };
+    return { format: B ? "B" : C ? "C" : "A", matchs, rencontres, parGenre, groupes, poules: B ? groupes : undefined, conflits, info, samedis, debut: samedis[0], fin: samedis[sF], genres: GENRES };
   }
 
   /* Déplacements : un aller-retour par club, par week-end et par lieu (filles et garçons ensemble).
@@ -276,7 +321,7 @@
   document.body.appendChild(ov);
   let onglet = "format", sim = null;
 
-  const ONGLETS = [["format", "Format"], ["calendrier", "Calendrier"], ["classements", "Classements"], ["playoffs", "Playoffs et finales"], ["deplacements", "Déplacements"], ["finances", "Finances"], ["comparer", "Comparer les 2 formats"]];
+  const ONGLETS = [["format", "Format"], ["calendrier", "Calendrier"], ["classements", "Classements"], ["playoffs", "Playoffs et finales"], ["deplacements", "Déplacements"], ["finances", "Finances"], ["comparer", "Comparer les 3 formats"]];
 
   let genreVue = "Garçons";
   const genreChip = (g) => `<span class="sim-gen sim-gen-${g === "Filles" ? "f" : "g"}">${g === "Filles" ? "F" : "G"}</span>`;
@@ -310,6 +355,31 @@
       <div class="sim-divs">${DIVS.map((d) => `<div class="sim-div" style="--c:${DIV_COUL[d.nom]}"><b>${esc(d.nom)}</b><small>${d.equipes.length} clubs (filles et garçons)</small>${d.equipes.map((n) => `<div>${esc(n)} <span class="muted">${esc(EQ[n].ville)}</span></div>`).join("")}</div>`).join("")}</div>`;
   }
 
+
+  function vFormatC() {
+    const nb = (ph) => sim.matchs.filter((m) => m.phase === ph).length;
+    const nbR = (ph) => sim.rencontres.filter((r) => r.phase === ph).length;
+    const FC = S.formatC, I = sim.info;
+    const A = simulerF(etat.categorie, "A"), ba = bilan(A), bc = bilan(sim);
+    const moins = (x, y) => `${Math.round((1 - x / y) * 100)} %`;
+    return `
+      <p class="sim-lead"><b>Format réunion allégé</b> (option 3, non décidée en réunion). On garde <b>la structure décidée</b> : 2 conférences, les mêmes 4 divisions, playoffs et Final Four. On retire seulement <b>ce qui coûte le plus</b>. Saison ${esc(etat.categorie)} du <b>${fmtDate(sim.debut)}</b> au <b>${fmtDate(sim.fin)}</b>.</p>
+      <div class="sim-kpis">
+        <div><b>-${moins(bc.kmTot, ba.kmTot)}</b><span>de kilomètres par rapport au format complet de la réunion (${fmt(bc.kmTot)} km au lieu de ${fmt(ba.kmTot)})</span></div>
+        <div><b>${fmt(bc.nuitsTot)} nuits</b><span>au lieu de ${fmt(ba.nuitsTot)} pour la catégorie</span></div>
+        <div><b>${fcfa((bc.transport + bc.heberg) / 3)}</b><span>transport + hébergement pour la catégorie, au lieu de ${fcfa((ba.transport + ba.heberg) / 3)}</span></div>
+      </div>
+      <h4>Ce qu'on garde, ce qu'on enlève</h4>
+      <div class="sim-phases">
+        <div><b>Division : gardée</b><span>Chaque club affronte une fois tous les clubs de sa division. C'est le cœur du championnat.</span><em>${dRange("Division")} · ${nbR("Division")} rencontres, ${nb("Division")} matchs</em></div>
+        <div><b>Conférence : enlevée</b><span>C'est la phase la plus chère : elle envoie les clubs dans l'autre division, souvent à 300 ou 500 km (Malanville, Tanguiéta, Natitingou...). Et elle ne tenait déjà plus en entier dans les samedis.</span><em>0 journée au lieu de ${A.info.nConf}</em></div>
+        <div><b>Proximité : ajoutée</b><span>Les samedis libres, chaque club peut rencontrer un voisin de l'autre division à moins de ${FC.proximiteKm} km. Hors classement : du temps de jeu presque gratuit.</span><em>${I.nProx || 0} samedi${(I.nProx || 0) > 1 ? "s" : ""} · ${nbR("Proximité")} rencontres</em></div>
+        <div><b>Playoffs : raccourcis</b><span>Les ${FC.qualifiesParDivision} premiers de chaque division (au lieu de 4). Demi-finales croisées chez le 1er (1er d'une division contre 2e de l'autre), puis finale de conférence. Plus de quarts de finale.</span><em>${dRange("Playoffs")} · ${nb("Playoffs")} matchs</em></div>
+        <div><b>Final Four : déplacé au centre</b><span>À ${esc(byId[FC.finalFourLieu].nom)} (hypothèse) au lieu de Cotonou : les clubs du Nord ne traversent plus tout le pays. Demi-finales un samedi, finales le samedi suivant.</span><em>${dRange("Final Four")} · ${nb("Final Four")} matchs</em></div>
+      </div>
+      ${regleWeekend()}
+      <p class="sim-note"><b>Le prix à payer</b> : chaque club joue ${(() => { const c = {}; sim.rencontres.filter((r) => r.phase === "Division").forEach((r) => { c[r.dom] = (c[r.dom] || 0) + 1; c[r.ext] = (c[r.ext] || 0) + 1; }); const v = Object.values(c); return `${Math.min(...v)} ou ${Math.max(...v)}`; })()} matchs qui comptent, plus les matchs de proximité. On ne rencontre plus les clubs de l'autre division avant les playoffs. Tous les réglages sont dans <code>proposition-data.js</code>, partie <code>simulation.formatC</code>.</p>`;
+  }
 
   function vFormatB() {
     const nb = (ph) => sim.matchs.filter((m) => m.phase === ph).length;
@@ -363,24 +433,25 @@
 
   function vClassements() {
     const G = sim.parGenre[genreVue];
-    return `${choixGenre()}<p class="sim-lead">${sim.format === "B" ? `Classement ${genreVue.toLowerCase()} de chaque poule après les matchs de poule et contre la poule voisine (victoires, puis différence de points). Les 2 premiers vont au tournoi de zone.` : `Classement ${genreVue.toLowerCase()} après les phases de division et de conférence (victoires, puis différence de points). Les ${S.qualifiesParDivision} premiers vont en playoffs.`}</p>
+    const nq = sim.format === "B" ? 2 : sim.format === "C" ? S.formatC.qualifiesParDivision : S.qualifiesParDivision;
+    return `${choixGenre()}<p class="sim-lead">${sim.format === "B" ? `Classement ${genreVue.toLowerCase()} de chaque poule après les matchs de poule et contre la poule voisine (victoires, puis différence de points). Les 2 premiers vont au tournoi de zone.` : `Classement ${genreVue.toLowerCase()} après ${sim.format === "C" ? "la phase de division (les matchs de proximité ne comptent pas)" : "les phases de division et de conférence"} (victoires, puis différence de points). Les ${nq} premiers vont en playoffs.`}</p>
       <div class="sim-tables">${G.tables.map(({ div, lignes }) => `<div><h4 style="--c:${DIV_COUL[div.nom]}" class="sim-dh">${esc(div.nom)}</h4>
         <table class="sim-t sim-cl"><tr><th>#</th><th>Équipe</th><th>J</th><th>V</th><th>D</th><th>+/-</th></tr>
-        ${lignes.map((l, i) => `<tr class="${i < (sim.format === "B" ? 2 : S.qualifiesParDivision) ? "q" : ""}"><td>${i + 1}</td><td>${esc(l.nom)}<small>${esc(EQ[l.nom].ville)}</small></td><td>${l.j}</td><td>${l.v}</td><td>${l.d}</td><td>${l.pp - l.pc > 0 ? "+" : ""}${l.pp - l.pc}</td></tr>`).join("")}</table></div>`).join("")}</div>`;
+        ${lignes.map((l, i) => `<tr class="${i < nq ? "q" : ""}"><td>${i + 1}</td><td>${esc(l.nom)}<small>${esc(EQ[l.nom].ville)}</small></td><td>${l.j}</td><td>${l.v}</td><td>${l.d}</td><td>${l.pp - l.pc > 0 ? "+" : ""}${l.pp - l.pc}</td></tr>`).join("")}</table></div>`).join("")}</div>`;
   }
 
   function vPlayoffs() {
     const G = sim.parGenre[genreVue];
     const m = (x) => `<div class="sim-bm"><div class="${x.gagnant === x.dom ? "w" : ""}">${esc(x.dom)}<span>${x.sd}</span></div><div class="${x.gagnant === x.ext ? "w" : ""}">${esc(x.ext)}<span>${x.se}</span></div><small>${esc(x.villeLieu)} · ${fmtDate(x.date)} · ${x.heure}</small></div>`;
     const conf = (cf) => { const b = G.bracket[cf]; return `<div class="sim-bracket"><h4>Conférence ${cf} · ${genreVue}</h4><div class="sim-cols">
-        <div><div class="sim-col-t">Quarts</div>${b.quarts.map(m).join("")}</div>
+        ${b.quarts.length ? `<div><div class="sim-col-t">Quarts</div>${b.quarts.map(m).join("")}</div>` : ""}
         <div><div class="sim-col-t">Demies</div>${b.demis.map(m).join("")}</div>
         <div><div class="sim-col-t">Finale</div>${m(b.finale)}<div class="sim-champ">Champion ${cf} : <b>${esc(b.champion)}</b></div></div></div></div>`; };
     const f = G.ff;
     return `${choixGenre()}
       <div class="sim-champs">${GENRES.map((g) => `<div class="sim-win"><span>Champion ${g.toLowerCase()} (simulation)</span><b>${esc(sim.parGenre[g].champion)}</b><small>${esc(EQ[sim.parGenre[g].champion].ville)}</small></div>`).join("")}</div>
       ${conf("Nord")}${conf("Sud")}
-      <div class="sim-bracket sim-ff"><h4>Final Four ${genreVue.toLowerCase()} · ${esc(byId[S.finalFourLieu].nom)}</h4><div class="sim-cols">
+      <div class="sim-bracket sim-ff"><h4>Final Four ${genreVue.toLowerCase()} · ${esc(byId[sim.format === "C" ? S.formatC.finalFourLieu : S.finalFourLieu].nom)}</h4><div class="sim-cols">
         <div><div class="sim-col-t">Demi-finales</div>${m(f.d1)}${m(f.d2)}</div>
         <div><div class="sim-col-t">3e place et finale (samedi suivant)</div>${m(f.pf)}${m(f.fin)}</div>
         <div class="sim-win"><span>Champion ${genreVue.toLowerCase()}</span><b>${esc(f.fin.gagnant)}</b><small>${esc(EQ[f.fin.gagnant].ville)}</small></div></div></div>`;
@@ -459,42 +530,43 @@
 
   /* Comparaison des deux formats pour la catégorie affichée */
   function vComparer() {
-    const A = simulerF(etat.categorie, "A"), Bs = simulerF(etat.categorie, "B");
-    const a = bilan(A), b = bilan(Bs);
-    const reg = (sm) => sm.rencontres.length;
-    const parClub = (sm) => { const c = {}; sm.rencontres.forEach((r) => { c[r.dom] = (c[r.dom] || 0) + 1; c[r.ext] = (c[r.ext] || 0) + 1; }); const v = Object.values(c); const lo = Math.min(...v), hi = Math.max(...v); return lo === hi ? `${lo}` : `${lo} à ${hi}`; };
+    const F = [["A", "Format réunion"], ["C", "Réunion allégé"], ["B", "Format régional"]];
+    const sims = F.map(([f]) => simulerF(etat.categorie, f)), bs = sims.map(bilan);
+    const parClub = (sm) => { const c = {}; sm.rencontres.filter((r) => r.phase !== "Proximité").forEach((r) => { c[r.dom] = (c[r.dom] || 0) + 1; c[r.ext] = (c[r.ext] || 0) + 1; }); const v = Object.values(c); const lo = Math.min(...v), hi = Math.max(...v); return lo === hi ? `${lo}` : `${lo} à ${hi}`; };
     const we = (sm) => new Set(sm.matchs.map((m) => { const x = new Date(m.date); if (x.getDay() === 0) x.setDate(x.getDate() - 1); return x.toDateString(); })).size;
-    const veille = (sm) => new Set(sm.matchs.filter((m) => m.veille && !m.surPlace).map((m) => m.lieu + m.date.toDateString() + m.dom + m.ext)).size;
-    const ecart = (x, y, inv) => { const p = y ? Math.round(((x - y) / Math.abs(y)) * 100) : 0; const bon = inv ? x > y : x < y; return `<span class="${bon ? "pos" : "neg"}">${p > 0 ? "+" : ""}${p} %</span>`; };
+    const veille = (sm) => new Set(sm.matchs.filter((m) => m.veille).map((m) => m.lieu + m.date.toDateString() + m.dom + m.ext)).size;
+    const ec = (x, y, inv) => { if (!y || x === y) return ""; const p = Math.round(((x - y) / Math.abs(y)) * 100); const bon = inv ? x > y : x < y; return ` <small class="${bon ? "pos" : "neg"}">(${p > 0 ? "+" : ""}${p} %)</small>`; };
+    const ligne = (k, f, opt = {}) => [k, ...sims.map((sm, i) => { const v = f(sm, bs[i]); return opt.num ? opt.num(v) + (i ? ec(v, f(sims[0], bs[0]), opt.inv) : "") : v; })];
+    const entier = (sm) => sm.format === "A" ? (sm.info.nConf < sm.info.nConfMax ? `Non : conférence ${sm.info.nConf} journées sur ${sm.info.nConfMax}` : "Oui") : sm.format === "C" ? "Oui (sans conférence)" : (sm.info.nInter < sm.info.nInterMax ? "Non" : "Oui");
     const L = [
-      ["Matchs de saison régulière par équipe", `${parClub(A)}`, `${parClub(Bs)}`, ""],
-      ["Matchs au total (filles + garçons)", fmt(A.matchs.length), fmt(Bs.matchs.length), ecart(Bs.matchs.length, A.matchs.length, true)],
-      ["Week-ends de compétition", we(A), we(Bs), ""],
-      ["Phase de saison régulière jouée en entier", A.info.nConf < A.info.nConfMax ? `Non : conférence ${A.info.nConf} journées sur ${A.info.nConfMax}` : "Oui", Bs.info.nInter < Bs.info.nInterMax ? "Non" : "Oui", ""],
-      ["Km parcourus (30 clubs)", fmt(a.kmTot), fmt(b.kmTot), ecart(b.kmTot, a.kmTot)],
-      ["Km moyens par club du Nord", fmt(a.kmNord), fmt(b.kmNord), ecart(b.kmNord, a.kmNord)],
-      ["Km moyens par club du Sud", fmt(a.kmSud), fmt(b.kmSud), ecart(b.kmSud, a.kmSud)],
-      ["Club qui roule le plus", `${esc(a.max.ville)} : ${fmt(a.max.km)} km`, `${esc(b.max.ville)} : ${fmt(b.max.km)} km`, ecart(b.max.km, a.max.km)],
-      ["Affiches avec départ la veille", veille(A), veille(Bs), ""],
-      ["Nuits d'hébergement (1 catégorie)", fmt(a.nuitsTot), fmt(b.nuitsTot), ""],
-      ["Transport (3 catégories)", fcfa(a.transport), fcfa(b.transport), ecart(b.transport, a.transport)],
-      ["Hébergement (3 catégories)", fcfa(a.heberg), fcfa(b.heberg), ""],
-      ["<b>Reste aux clubs</b>", `<b class="${a.solde < 0 ? "neg" : "pos"}">${fcfa(a.solde)}</b>`, `<b class="${b.solde < 0 ? "neg" : "pos"}">${fcfa(b.solde)}</b>`, ""],
-      ["Villes dans le rouge", `${a.rouges} / ${a.villes}`, `${b.rouges} / ${b.villes}`, ""],
+      ligne("Matchs qui comptent par club (saison régulière)", (sm) => parClub(sm)),
+      ligne("Matchs au total (filles + garçons)", (sm) => sm.matchs.length, { num: fmt, inv: true }),
+      ligne("Week-ends de compétition", (sm) => we(sm)),
+      ligne("Calendrier joué en entier", entier),
+      ligne("Km parcourus (30 clubs)", (sm, b) => b.kmTot, { num: fmt }),
+      ligne("Km moyens par club du Nord", (sm, b) => b.kmNord, { num: fmt }),
+      ligne("Km moyens par club du Sud", (sm, b) => b.kmSud, { num: fmt }),
+      ligne("Club qui roule le plus", (sm, b) => `${esc(b.max.ville)} : ${fmt(b.max.km)} km`),
+      ligne("Affiches avec départ la veille", (sm) => veille(sm)),
+      ligne("Nuits d'hébergement (1 catégorie)", (sm, b) => b.nuitsTot, { num: fmt }),
+      ligne("Transport (3 catégories)", (sm, b) => b.transport, { num: fcfa }),
+      ligne("Hébergement (3 catégories)", (sm, b) => b.heberg, { num: fcfa }),
+      ["<b>Reste aux clubs</b>", ...bs.map((b) => `<b class="${b.solde < 0 ? "neg" : "pos"}">${fcfa(b.solde)}</b>`)],
+      ligne("Villes dans le rouge", (sm, b) => `${b.rouges} / ${b.villes}`),
     ];
-    return `<p class="sim-lead">Les deux formats pour la catégorie ${esc(etat.categorie)}, avec les mêmes hypothèses (licence ${fcfa(S.licence)}, ${fmt(S.coutKm)} FCFA/km, ${fmt(S.nuitClub)} FCFA par nuit). <b>Format réunion</b> : divisions et conférences, chaque match chez un des deux clubs. <b>Format régional</b> (alternatif) : poules de clubs voisins en aller-retour, puis la poule voisine, tournoi de zone et Final Four au centre. Dans les deux cas : déplacements le samedi, derbies le dimanche, une rencontre par club et par week-end.</p>
-      <table class="sim-t sim-cmp"><tr><th></th><th>Format réunion</th><th>Format régional</th><th>Écart</th></tr>
-      ${L.map(([k, x, y, e]) => `<tr><td>${k}</td><td>${x}</td><td>${y}</td><td>${e}</td></tr>`).join("")}</table>
-      <div class="sim-note"><b>Ce que change le format régional</b>
+    const [a, c, b] = bs;
+    return `<p class="sim-lead">Les trois formats pour la catégorie ${esc(etat.categorie)}, avec les mêmes hypothèses (licence ${fcfa(S.licence)}, ${fmt(S.coutKm)} FCFA/km, ${fmt(S.nuitClub)} FCFA par nuit) et les mêmes règles : déplacements le samedi, derbies le dimanche, une rencontre par club et par week-end. Entre parenthèses : l'écart avec le format de la réunion.</p>
+      <table class="sim-t sim-cmp"><tr><th></th>${F.map(([, l]) => `<th>${l}</th>`).join("")}</tr>
+      ${L.map((r) => `<tr>${r.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</table>
+      <div class="sim-note"><b>En résumé</b>
         <ul>
-          <li>Avec une seule rencontre par week-end, le format de la réunion <b>ne tient pas en entier</b> : la phase de conférence est coupée (${A.info.nConf} journées sur ${A.info.nConfMax}). Le format régional, lui, tient en entier.</li>
-          <li>Les clubs jouent d'abord <b>contre leurs voisins</b> : les trajets sont courts, presque tous faits dans la journée, et les longs trajets ne concernent que les qualifiés.</li>
-          <li>Le Final Four est <b>au centre du pays</b> (Dassa-Zoumè, hypothèse) : personne ne traverse tout le Bénin.</li>
-          <li>En échange : on rencontre moins de clubs différents (ses voisins 2 fois), et les clubs des poules de 3 (Atacora, Donga) jouent moins de matchs.</li>
+          <li><b>Format réunion</b> : le plus de matchs contre des clubs différents, mais il ne tient pas en entier (conférence coupée) et c'est le plus cher.</li>
+          <li><b>Réunion allégé</b> : <b>la même structure</b> (divisions, playoffs, Final Four), sans la phase de conférence, avec des playoffs courts et un Final Four au centre. Environ <b>${Math.round((1 - c.kmTot / a.kmTot) * 100)} % de route en moins</b> : c'est l'option la moins chère des trois. En échange, moins de matchs qui comptent.</li>
+          <li><b>Format régional</b> : une autre organisation (poules de voisins en aller-retour). Plus de matchs que l'allégé, coût intermédiaire, mais ce n'est plus le format de la réunion.</li>
         </ul></div>`;
   }
 
-  const VUES = { format: () => (sim.format === "B" ? vFormatB() : vFormat()), calendrier: vCalendrier, classements: vClassements, playoffs: () => (sim.format === "B" ? vPlayoffsB() : vPlayoffs()), deplacements: vDeplacements, finances: vFinances, comparer: vComparer };
+  const VUES = { format: () => (sim.format === "B" ? vFormatB() : sim.format === "C" ? vFormatC() : vFormat()), calendrier: vCalendrier, classements: vClassements, playoffs: () => (sim.format === "B" ? vPlayoffsB() : vPlayoffs()), deplacements: vDeplacements, finances: vFinances, comparer: vComparer };
 
   function render() {
     sim = simulerF();
@@ -503,6 +575,7 @@
         <div><b>Tableaux de la saison simulée</b><small>30 clubs, filles et garçons · un seul terrain par lieu · scores tirés au hasard</small></div>
         <div class="segmented sim-formats" role="radiogroup" aria-label="Format">
           <button role="radio" aria-checked="${etat.format === "A"}" data-format="A" title="Format décidé en réunion : divisions, conférences, playoffs, Final Four">Format réunion</button>
+          <button role="radio" aria-checked="${etat.format === "C"}" data-format="C" title="Le format de la réunion, allégé pour coûter beaucoup moins">Réunion allégé</button>
           <button role="radio" aria-checked="${etat.format === "B"}" data-format="B" title="Format alternatif pour réduire les coûts : poules de clubs voisins, puis phases finales">Format régional (alternatif)</button>
         </div>
         <div class="sim-ctrl">

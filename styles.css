@@ -792,3 +792,7 @@ body.pp-saison .leaflet-pane path.prop-link, body.pp-saison .leaflet-pane path.p
 .prop-card-b .prop-cats button:hover { background: #0891b2; border-color: #0891b2; }
 .prop-card-b .prop-link { margin-top: 6px; }
 .sim-warn { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 10px; padding: 10px 12px; line-height: 1.5; }
+.prop-card-c .prop-card-ico { background: #15803d; }
+.prop-card-c .prop-cats button { border-color: #bbf7d0; background: #f0fdf4; }
+.prop-card-c .prop-cats button:hover { background: #15803d; border-color: #15803d; }
+.sim-cmp small.pos, .sim-cmp small.neg { font-size: 11px; }

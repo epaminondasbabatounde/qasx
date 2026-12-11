@@ -197,11 +197,17 @@
               <span class="prop-cats">${cats.map(([c, v]) => `<button data-saison="${c}" title="Lancer la saison ${c} animée"><b>${c}</b><small>${moisCourt(v.debut)} à ${moisCourt(v.finale[1])}</small></button>`).join("")}</span>
             </span>
           </div>
+          <div class="prop-card prop-card-b prop-card-c">
+            <span class="prop-card-ico">✂️</span>
+            <span><b>Option 3 : le format de la réunion, allégé</b><small>Même structure (divisions, playoffs, Final Four), mais sans la phase de conférence, avec des playoffs courts et un Final Four au centre : la moins chère des trois. Voir une saison :</small>
+              <span class="prop-cats">${cats.map(([c]) => `<button data-saison="${c}" data-fmt="C" title="Lancer la saison ${c} en format réunion allégé"><b>${c}</b><small>allégé</small></button>`).join("")}</span>
+            </span>
+          </div>
           <div class="prop-card prop-card-b">
             <span class="prop-card-ico">💡</span>
             <span><b>Format alternatif : championnat régional</b><small>Une autre façon d'organiser la compétition pour réduire les coûts : on joue d'abord entre clubs voisins, les longs trajets seulement pour les phases finales. Voir une saison :</small>
               <span class="prop-cats">${cats.map(([c]) => `<button data-saison="${c}" data-fmt="B" title="Lancer la saison ${c} en format régional"><b>${c}</b><small>régional</small></button>`).join("")}</span>
-              <button class="prop-link" id="prop-cmp">📊 Comparer avec le format de la réunion (km, coûts, matchs)</button>
+              <button class="prop-link" id="prop-cmp">📊 Comparer les 3 formats (km, coûts, matchs)</button>
             </span>
           </div>
           <button class="prop-card" id="prop-sim">

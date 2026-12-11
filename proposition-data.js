@@ -189,6 +189,7 @@ window.TSIMAP_PROPOSITION = {
      * Les clubs proches forment 8 poules de 3 ou 4 et jouent en aller-retour (le samedi, derbies le dimanche).
      * Deux poules voisines forment une zone : matchs contre la poule voisine, puis tournoi de zone.
      * Final Four au centre du pays. */
+    formatC: { journeesConference: 0, qualifiesParDivision: 2, finalFourLieu: "dassa-zoume", proximiteKm: 120 },   // option 3 : format réunion allégé
     formatB: {
       poules: {
         "Poule Atacora":          ["PENDJARI RANGERS", "AZIZA HUNTERS", "OYA STORMS"],
