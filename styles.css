@@ -814,3 +814,27 @@ body.pp-saison .leaflet-pane path.prop-link, body.pp-saison .leaflet-pane path.p
 .sim-budget td:last-child, .sim-budget th:last-child { text-align: right; white-space: nowrap; }
 .sim-ach { color: #b45309; font-style: italic; }
 .sim-calc { display: block; font-size: 11px; color: #64748b; font-weight: 400; margin-top: 1px; }
+/* Budget de la saison : résumé + volets */
+.bud-hero { display: flex; flex-direction: column; gap: 2px; padding: 6px 0 4px; }
+.bud-hero span, .bud-hero em { font-size: 13px; color: #64748b; font-style: normal; }
+.bud-hero strong { font-family: Georgia, "Times New Roman", serif; font-size: 48px; font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums lining-nums; }
+.bud-hero strong.neg { color: #b91c1c; } .bud-hero strong.pos { color: #15803d; }
+.bud-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 14px 0 6px; }
+.bud-kpis > div { background: #f1f5f9; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.bud-kpis span { font-size: 13px; color: #64748b; } .bud-kpis b { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; } .bud-kpis small { font-size: 12px; color: #64748b; }
+.bud-bars { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.bud-bar { display: grid; grid-template-columns: 140px minmax(0, 1fr) 70px; gap: 10px; align-items: center; font-size: 13px; }
+.bud-bar > div { position: relative; height: 24px; }
+.bud-bar i { display: block; height: 100%; background: #bfdbfe; border-radius: 0 5px 5px 0; } .bud-bar i.top { background: #2563eb; }
+.bud-bar small { position: absolute; left: 8px; top: 4px; font-size: 11px; color: #334155; white-space: nowrap; }
+.bud-bar i.top + small { color: #fff; }
+.bud-bar b { text-align: right; font-variant-numeric: tabular-nums; }
+.bud-volet { border: 1px solid #e2e8f0; border-radius: 10px; margin: 10px 0; background: #fff; }
+.bud-volet > summary { cursor: pointer; padding: 12px 14px; font-weight: 600; font-size: 14px; list-style: none; display: flex; align-items: center; gap: 8px; }
+.bud-volet > summary::-webkit-details-marker { display: none; }
+.bud-volet > summary::before { content: "▸"; color: #64748b; transition: transform .15s; }
+.bud-volet[open] > summary::before { transform: rotate(90deg); }
+.bud-volet > summary:hover { background: #f8fafc; border-radius: 10px; }
+.bud-in { padding: 0 14px 12px; }
+.bud-in table + table { margin-top: 12px; }
+@media (max-width: 700px) { .bud-bar { grid-template-columns: 100px minmax(0, 1fr) 60px; } .bud-bar small { display: none; } }

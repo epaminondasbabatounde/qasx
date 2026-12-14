@@ -303,7 +303,7 @@
   document.body.appendChild(ov);
   let onglet = "format", sim = null;
 
-  const ONGLETS = [["format", "Format"], ["calendrier", "Calendrier"], ["classements", "Classements"], ["playoffs", "Playoffs et finales"], ["deplacements", "Déplacements"], ["finances", "Finances"], ["budget", "Budget de la saison"], ["comparer", "Comparer les 2 formats"]];
+  const ONGLETS = [["format", "Format"], ["budget", "Budget de la saison"], ["calendrier", "Calendrier"], ["classements", "Classements"], ["playoffs", "Playoffs et finales"], ["deplacements", "Déplacements"], ["finances", "Finances par club"], ["comparer", "Comparer les 2 formats"]];
 
   let genreVue = "Garçons";
   const genreChip = (g) => `<span class="sim-gen sim-gen-${g === "Filles" ? "f" : "g"}">${g === "Filles" ? "F" : "G"}</span>`;
@@ -557,94 +557,141 @@
         </ul></div>`;
   }
 
-  /* Budget de la saison : détail par catégorie et total, avec staff, officiels, coordinateurs */
-  function vBudget() {
-    const Bg = S.budget, cats = Object.keys(S.categories), nC = cats.length;
-    const fmtNom = etat.format === "B" ? "format régional" : "format de la réunion";
+  /* Budget de la saison : un résumé lisible d'abord, le détail dans des volets à déplier */
+  const voletsOuverts = new Set();
+  function calcBudget(format) {
+    const Bg = S.budget, cats = Object.keys(S.categories), nC = cats.length, A = Bg.assurance, E = Bg.equipement;
     const nbStaff = Object.keys(Bg.salaires).length;
     const salaireClub = Object.values(Bg.salaires).reduce((a, b) => a + b, 0);
     const offMatch = Object.values(Bg.officiels).reduce((n, o) => n + o.nombre * o.prix, 0);
     const offParMatch = Object.values(Bg.officiels).reduce((n, o) => n + o.nombre, 0);
     const joueursCat = 30 * 2 * S.joueursParEquipe;
     const L = cats.map((c) => {
-      const sm = simulerF(c, etat.format), b = bilan(sm);
+      const sm = simulerF(c, format), b = bilan(sm);
       const jours = {};
       sm.matchs.forEach((m) => { const k = m.date.toDateString(); (jours[k] ||= new Set()).add(m.lieu); });
-      const pic = Math.max(...Object.values(jours).map((j) => j.size));
+      return { c, sm, b, pic: Math.max(...Object.values(jours).map((j) => j.size)), matchs: sm.matchs.length };
+    });
+    const pic = Math.max(...L.map((x) => x.pic));
+    const officielsAssures = Math.ceil(pic * offParMatch * (1 + A.remplacants));
+    const adultes = 30 * nbStaff + Bg.coordinateurs.nombre + officielsAssures;
+    const assAdultes = adultes * A.adulte + A.rcOrganisateur;
+    const kit = E.tableau + E.tablettes * E.tablette + E.petitMateriel + E.ballons * E.ballon;
+    const achat = E.kits * kit + E.chrono24;
+    L.forEach((x) => {
       const lic = joueursCat * S.licence;
-      const x = {
-        c, sm, b, pic, matchs: sm.matchs.length,
+      Object.assign(x, {
         licClubs: lic * (1 - S.partFederation / 100), licFed: lic * S.partFederation / 100,
-        bourses: S.boursesCategories.includes(c) ? (b.nbBourses * S.bourseMin) / S.boursesCategories.length : 0,
-        transport: b.transport / 3, heberg: b.heberg / 3,
+        bourses: S.boursesCategories.includes(x.c) ? (x.b.nbBourses * S.bourseMin) / S.boursesCategories.length : 0,
+        transport: x.b.transport / 3, heberg: x.b.heberg / 3,
         staff: (salaireClub * 30 * Bg.moisSalaire) / nC,
         coord: (Bg.coordinateurs.nombre * Bg.coordinateurs.salaire * Bg.moisSalaire) / nC,
-        officiels: sm.matchs.length * offMatch,
-        assurance: Bg.assurance / nC, equipement: Bg.equipement / nC,
-      };
+        officiels: x.matchs * offMatch,
+        assurance: joueursCat * A.joueur + assAdultes / nC,
+        equipement: achat / E.amortissement / nC,
+      });
       x.rec = x.licClubs + x.bourses;
       x.dep = x.transport + x.heberg + x.staff + x.coord + x.officiels + x.assurance + x.equipement;
       x.reste = x.rec - x.dep;
-      return x;
     });
     const T = Object.fromEntries(["matchs", "licClubs", "licFed", "bourses", "transport", "heberg", "staff", "coord", "officiels", "assurance", "equipement", "rec", "dep", "reste"].map((k) => [k, L.reduce((n, x) => n + x[k], 0)]));
-    const ligne = (label, k, o = {}) => `<tr class="${o.tot ? "sim-tot" : ""}"><td>${o.tot ? `<b>${label}</b>` : label}</td>${L.map((x) => `<td>${o.ach && !x[k] ? `<span class="sim-ach">à chiffrer</span>` : o.tot ? `<b class="${o.signe ? (x[k] < 0 ? "neg" : "pos") : ""}">${fcfa(x[k])}</b>` : fcfa(x[k])}${o.detail ? `<small class="sim-calc">${o.detail(x)}</small>` : ""}</td>`).join("")}<td>${o.ach && !T[k] ? `<span class="sim-ach">à chiffrer</span>` : `<b class="${o.signe ? (T[k] < 0 ? "neg" : "pos") : ""}">${fcfa(T[k])}</b>`}</td></tr>`;
+    return { L, T, nC, nbStaff, salaireClub, offMatch, offParMatch, joueursCat, pic, officielsAssures, adultes, kit, achat };
+  }
+
+  function vBudget() {
+    const Bg = S.budget, A = Bg.assurance, E = Bg.equipement;
+    const K = calcBudget(etat.format), { L, T } = K;
+    const fmtNom = etat.format === "B" ? "format régional" : "format de la réunion";
+    const M = (v) => `${(Math.round(v / 1e5) / 10).toLocaleString("fr-FR")} M`;
+    const postes = [
+      ["Salaires du staff", T.staff, `${fmt(30 * K.nbStaff)} personnes, ${Bg.moisSalaire} mois`],
+      ["Transport", T.transport, "prix réels (Baobab Express, gasoil)"],
+      ["Officiels", T.officiels, `${fmt(T.matchs)} matchs × ${fmt(K.offMatch)}`],
+      ["Assurance", T.assurance, `${fmt(K.joueursCat * K.nC + K.adultes)} personnes assurées`],
+      ["Équipement", T.equipement, `achat de ${M(K.achat)} sur ${E.amortissement} saisons`],
+      ["Hébergement", T.heberg, `${fmt(L.reduce((n, x) => n + x.b.nuitsTot, 0))} nuits × ${fmt(S.nuitClub)}`],
+      ["Coordinateurs", T.coord, `${Bg.coordinateurs.nombre} × ${fmt(Bg.coordinateurs.salaire)} × ${Bg.moisSalaire} mois`],
+    ].sort((a, b) => b[1] - a[1]);
+    const max = postes[0][1];
+    const volet = (id, titre, contenu) => `<details class="bud-volet" data-volet="${id}" ${voletsOuverts.has(id) ? "open" : ""}><summary>${titre}</summary><div class="bud-in">${contenu}</div></details>`;
+    const ligne = (label, k, o = {}) => `<tr class="${o.tot ? "sim-tot" : ""}"><td>${o.tot ? `<b>${label}</b>` : label}</td>${L.map((x) => `<td>${o.tot ? `<b class="${o.signe ? (x[k] < 0 ? "neg" : "pos") : ""}">${fcfa(x[k])}</b>` : fcfa(x[k])}${o.detail ? `<small class="sim-calc">${o.detail(x)}</small>` : ""}</td>`).join("")}<td><b class="${o.signe ? (T[k] < 0 ? "neg" : "pos") : ""}">${fcfa(T[k])}</b></td></tr>`;
     const tete = (t) => `<tr><th>${t}</th>${L.map((x) => `<th>${x.c}</th>`).join("")}<th>Saison</th></tr>`;
     const inp = (k, v, step) => `<input type="number" data-b="${k}" value="${v}" step="${step}" min="0">`;
-    return `<p class="sim-lead">Budget de la saison, <b>${fmtNom}</b>, détaillé par catégorie et pour toute la saison. Chaque catégorie a son propre calendrier (environ 4 mois). Les salaires sont payés ${Bg.moisSalaire} mois par an : chaque catégorie en porte un tiers. Les officiels sont payés au match : le coût suit le nombre de matchs de chaque catégorie. Les bourses OBSSU ne concernent que les ${S.boursesCategories.join(", ")}.</p>
-      <div class="sim-kpis">
-        <div><b>${fcfa(T.dep)}</b><span>de dépenses pour la saison${!Bg.assurance || !Bg.equipement ? " (sans l'assurance ni l'équipement, à chiffrer)" : ""}</span></div>
-        <div><b>${fcfa(T.rec)}</b><span>de recettes : licences (part des clubs) et bourses OBSSU au montant bas</span></div>
-        <div><b class="${T.reste < 0 ? "neg" : "pos"}">${fcfa(T.reste)}</b><span>${T.reste < 0 ? "à trouver auprès de sponsors et partenaires" : "d'excédent"}</span></div>
-      </div>
 
-      <h4>Recettes et dépenses</h4>
-      <table class="sim-t sim-budget">
+    return `<div class="bud-hero">
+        <span>Il manque pour la saison (U13, U16, U18), ${fmtNom}</span>
+        <strong class="${T.reste < 0 ? "neg" : "pos"}">${T.reste < 0 ? M(-T.reste) : "+" + M(T.reste)} FCFA</strong>
+        <em>${T.reste < 0 ? "à trouver auprès de sponsors et partenaires" : "d'excédent"}</em>
+      </div>
+      <div class="bud-kpis">
+        <div><span>Ce qui rentre</span><b>${M(T.rec)}</b><small>licences ${M(T.licClubs)} · bourses ${S.boursesCategories.join(", ")} ${M(T.bourses)}</small></div>
+        <div><span>Ce qui sort</span><b>${M(T.dep)}</b><small>${postes.length} postes, ci-dessous</small></div>
+      </div>
+      <h4>Où va l'argent</h4>
+      <div class="bud-bars">${postes.map(([l, v, n], i) => `<div class="bud-bar"><span>${l}</span><div><i style="width:${Math.max(1.5, (v / max) * 100)}%" class="${i === 0 ? "top" : ""}"></i><small style="${v / max < 0.4 ? `left:calc(${Math.max(1.5, (v / max) * 100)}% + 8px)` : ""}">${n}</small></div><b>${M(v)}</b></div>`).join("")}</div>
+
+      ${volet("cat", "Détail par catégorie (U13, U16, U18)", `<table class="sim-t sim-budget">
         ${tete("Recettes")}
-        ${ligne(`Licences, part des clubs (${fmt(joueursCat)} joueurs × ${fcfa(S.licence)} − ${S.partFederation} %)`, "licClubs", { detail: () => `${fmt(joueursCat)} × ${fmt(S.licence * (1 - S.partFederation / 100))}` })}
-        ${ligne(`Bourses OBSSU (${S.boursesCategories.join(", ")} seulement : ${fmt(L[0].b.nbBourses)} × ${fcfa(S.bourseMin)})`, "bourses", { detail: (x) => (S.boursesCategories.includes(x.c) ? "" : "pas de bourses") })}
+        ${ligne(`Licences, part des clubs`, "licClubs", { detail: () => `${fmt(K.joueursCat)} × ${fmt(S.licence * (1 - S.partFederation / 100))}` })}
+        ${ligne(`Bourses OBSSU`, "bourses", { detail: (x) => (S.boursesCategories.includes(x.c) ? `${fmt(x.b.nbBourses)} × ${fmt(S.bourseMin)}` : "pas de bourses") })}
         ${ligne("Total des recettes", "rec", { tot: true })}
         ${tete("Dépenses")}
-        ${ligne("Transport des clubs (prix réels)", "transport")}
-        ${ligne(`Hébergement (${fcfa(S.nuitClub)} la nuit par club)`, "heberg", { detail: (x) => `${fmt(x.b.nuitsTot)} nuits × ${fmt(S.nuitClub)}` })}
-        ${ligne(`Salaires du staff (30 clubs × ${fcfa(salaireClub)} par mois)`, "staff", { detail: () => `${fmt(Bg.moisSalaire / nC)} mois × ${fmt(salaireClub * 30)}` })}
-        ${ligne(`Coordinateurs régionaux (${Bg.coordinateurs.nombre} × ${fcfa(Bg.coordinateurs.salaire)} par mois)`, "coord")}
-        ${ligne(`Officiels (${fcfa(offMatch)} par match : ${Object.entries(Bg.officiels).map(([k, o]) => `${o.nombre} ${k.toLowerCase().replace(/^(\S+)/, (w) => (o.nombre > 1 ? w + "s" : w))} à ${fmt(o.prix)}`).join(", ")})`, "officiels", { detail: (x) => `${fmt(x.matchs)} matchs × ${fmt(offMatch)}` })}
-        ${ligne("Assurance", "assurance", { ach: true })}
-        ${ligne("Équipement (tables de marque, tablettes)", "equipement", { ach: true })}
+        ${ligne("Salaires du staff", "staff", { detail: () => `${fmt(Bg.moisSalaire / K.nC)} mois × ${fmt(K.salaireClub * 30)}` })}
+        ${ligne("Transport", "transport", { detail: (x) => `${fmt(x.b.kmTot)} km` })}
+        ${ligne("Officiels", "officiels", { detail: (x) => `${fmt(x.matchs)} matchs × ${fmt(K.offMatch)}` })}
+        ${ligne("Assurance", "assurance", { detail: () => `${fmt(K.joueursCat)} joueurs + ⅓ des adultes` })}
+        ${ligne("Équipement", "equipement", { detail: () => `⅓ de ${M(K.achat / E.amortissement)}` })}
+        ${ligne("Hébergement", "heberg", { detail: (x) => `${fmt(x.b.nuitsTot)} nuits × ${fmt(S.nuitClub)}` })}
+        ${ligne("Coordinateurs", "coord")}
         ${ligne("Total des dépenses", "dep", { tot: true })}
         ${ligne("Reste à trouver", "reste", { tot: true, signe: true })}
       </table>
-      <p class="sim-note">Pour information, la part de la Fédération sur les licences : ${L.map((x) => `${x.c} ${fcfa(x.licFed)}`).join(", ")}, soit ${fcfa(T.licFed)} sur la saison.</p>
+      <p class="sim-note">Les salaires, l'assurance des adultes et l'équipement servent toute l'année : chaque catégorie en porte un tiers. La Fédération touche ${fcfa(T.licFed)} sur les licences (${S.partFederation} %).</p>`)}
 
-      <h4>Activité et personnes mobilisées</h4>
-      <table class="sim-t sim-budget">
+      ${volet("pers", "Personnes mobilisées", `<table class="sim-t sim-budget">
         ${tete("")}
-        <tr><td>Saison</td>${L.map((x) => `<td>${fmtDate(x.sm.debut)} au ${fmtDate(x.sm.fin)}</td>`).join("")}<td></td></tr>
         <tr><td>Matchs (filles + garçons)</td>${L.map((x) => `<td>${fmt(x.matchs)}</td>`).join("")}<td><b>${fmt(T.matchs)}</b></td></tr>
-        <tr><td>Km parcourus par les clubs</td>${L.map((x) => `<td>${fmt(x.b.kmTot)}</td>`).join("")}<td><b>${fmt(L.reduce((n, x) => n + x.b.kmTot, 0))}</b></td></tr>
-        <tr><td>Nuits d'hébergement</td>${L.map((x) => `<td>${fmt(x.b.nuitsTot)}</td>`).join("")}<td><b>${fmt(L.reduce((n, x) => n + x.b.nuitsTot, 0))}</b></td></tr>
-        <tr><td>Joueurs et joueuses licenciés (30 clubs × 2 × ${S.joueursParEquipe})</td>${L.map(() => `<td>${fmt(joueursCat)}</td>`).join("")}<td><b>${fmt(joueursCat * nC)}</b></td></tr>
-        <tr><td>Staff des clubs (${nbStaff} par club, les mêmes toute l'année)</td>${L.map(() => `<td>${fmt(30 * nbStaff)}</td>`).join("")}<td><b>${fmt(30 * nbStaff)}</b></td></tr>
+        <tr><td>Joueurs et joueuses (30 clubs × 2 × ${S.joueursParEquipe})</td>${L.map(() => `<td>${fmt(K.joueursCat)}</td>`).join("")}<td><b>${fmt(K.joueursCat * K.nC)}</b></td></tr>
+        <tr><td>Staff des clubs (${K.nbStaff} par club, toute l'année)</td>${L.map(() => `<td>${fmt(30 * K.nbStaff)}</td>`).join("")}<td><b>${fmt(30 * K.nbStaff)}</b></td></tr>
         <tr><td>Coordinateurs régionaux</td>${L.map(() => `<td>${Bg.coordinateurs.nombre}</td>`).join("")}<td><b>${Bg.coordinateurs.nombre}</b></td></tr>
-        <tr><td>Officiels le samedi le plus chargé (${offParMatch} par terrain)</td>${L.map((x) => `<td>${fmt(x.pic * offParMatch)} <small>(${x.pic} terrains)</small></td>`).join("")}<td><b>${fmt(Math.max(...L.map((x) => x.pic)) * offParMatch)}</b></td></tr>
-        <tr><td>Statisticiens à former</td>${L.map((x) => `<td>${fmt(x.pic * Bg.officiels["Statisticien"].nombre)}</td>`).join("")}<td><b>${fmt(Math.max(...L.map((x) => x.pic)) * Bg.officiels["Statisticien"].nombre)}</b></td></tr>
-        <tr class="sim-tot"><td><b>Personnes à licencier ou assurer</b></td>${L.map((x) => `<td><b>${fmt(joueursCat + 30 * nbStaff + Bg.coordinateurs.nombre + x.pic * offParMatch)}</b></td>`).join("")}<td><b>${fmt(joueursCat * nC + 30 * nbStaff + Bg.coordinateurs.nombre + Math.max(...L.map((x) => x.pic)) * offParMatch)}</b></td></tr>
-      </table>
+        <tr><td>Officiels le samedi le plus chargé</td>${L.map((x) => `<td>${fmt(x.pic * K.offParMatch)}<small class="sim-calc">${x.pic} terrains × ${K.offParMatch}</small></td>`).join("")}<td><b>${fmt(K.pic * K.offParMatch)}</b></td></tr>
+        <tr><td>Statisticiens à former</td>${L.map((x) => `<td>${fmt(x.pic * Bg.officiels["Statisticien"].nombre)}</td>`).join("")}<td><b>${fmt(K.pic * Bg.officiels["Statisticien"].nombre)}</b></td></tr>
+        <tr class="sim-tot"><td><b>Personnes assurées</b></td>${L.map(() => "<td></td>").join("")}<td><b>${fmt(K.joueursCat * K.nC + K.adultes)}</b></td></tr>
+      </table>`)}
 
-      <h4>Grille de rémunération (validée le 14 décembre)</h4>
-      <div class="sim-params"><b>Staff des clubs</b> (FCFA par mois et par personne, un de chaque par club)
-        ${Object.entries(Bg.salaires).map(([k, v]) => `<label>${esc(k)}${inp("salaires." + k, v, 5000)}</label>`).join("")}
-        <label>Mois payés par an${inp("moisSalaire", Bg.moisSalaire, 1)}</label>
-        <label>Coordinateur régional (par mois)${inp("coordinateurs.salaire", Bg.coordinateurs.salaire, 5000)}</label>
-      </div>
-      <div class="sim-params"><b>Officiels</b> (FCFA par personne et par match)
-        ${Object.entries(Bg.officiels).map(([k, o]) => `<label>${esc(k)} (${o.nombre} par match)${inp("officiels." + k, o.prix, 500)}</label>`).join("")}
-      </div>
-      <div class="sim-params"><b>À chiffrer</b> (laisser 0 tant que le montant n'est pas connu)
-        <label>Assurance pour la saison (FCFA)${inp("assurance", Bg.assurance, 100000)}</label>
-        <label>Équipement (FCFA)${inp("equipement", Bg.equipement, 100000)}</label>
-      </div>`;
+      ${volet("ass", "Assurance et équipement : le détail", `<table class="sim-t sim-budget">
+        <tr><th>Assurance (par saison)</th><th>Nombre</th><th>Prix</th><th>Montant</th></tr>
+        <tr><td>Joueurs et joueuses</td><td>${fmt(K.joueursCat * K.nC)}</td><td>${fcfa(A.joueur)}</td><td>${fcfa(K.joueursCat * K.nC * A.joueur)}</td></tr>
+        <tr><td>Staff, coordinateurs et officiels (avec ${Math.round(A.remplacants * 100)} % de remplaçants)</td><td>${fmt(K.adultes)}</td><td>${fcfa(A.adulte)}</td><td>${fcfa(K.adultes * A.adulte)}</td></tr>
+        <tr><td>Responsabilité civile de la ligue</td><td>1</td><td>forfait</td><td>${fcfa(A.rcOrganisateur)}</td></tr>
+        <tr class="sim-tot"><td><b>Total</b></td><td></td><td></td><td><b>${fcfa(T.assurance)}</b></td></tr>
+      </table>
+      <table class="sim-t sim-budget">
+        <tr><th>Équipement (achat)</th><th>Nombre</th><th>Prix</th><th>Montant</th></tr>
+        <tr><td>Tableau d'affichage portatif</td><td>${E.kits}</td><td>${fcfa(E.tableau)}</td><td>${fcfa(E.kits * E.tableau)}</td></tr>
+        <tr><td>Tablettes pour les statistiques</td><td>${E.kits * E.tablettes}</td><td>${fcfa(E.tablette)}</td><td>${fcfa(E.kits * E.tablettes * E.tablette)}</td></tr>
+        <tr><td>Petit matériel de table</td><td>${E.kits}</td><td>${fcfa(E.petitMateriel)}</td><td>${fcfa(E.kits * E.petitMateriel)}</td></tr>
+        <tr><td>Ballons de match</td><td>${E.kits * E.ballons}</td><td>${fcfa(E.ballon)}</td><td>${fcfa(E.kits * E.ballons * E.ballon)}</td></tr>
+        <tr><td>Plots 24 secondes (Final Four seulement)</td><td>2</td><td>forfait</td><td>${fcfa(E.chrono24)}</td></tr>
+        <tr class="sim-tot"><td><b>Total de l'achat</b></td><td></td><td></td><td><b>${fcfa(K.achat)}</b></td></tr>
+        <tr><td>Par saison (sur ${E.amortissement} saisons)</td><td></td><td></td><td><b>${fcfa(K.achat / E.amortissement)}</b></td></tr>
+      </table>
+      <p class="sim-note">${E.kits} kits : un par ville qui reçoit des matchs, plus le Final Four et 2 de réserve. Matériel importé compté avec 35 % de transport et de taxes. L'assurance est à confirmer par devis d'assureurs au Bénin. Sources : ${Bg.sources.map(([l, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(l)}</a>`).join(" · ")}.</p>`)}
+
+      ${volet("reg", "Modifier les montants", `<div class="sim-params"><b>Salaires</b> (FCFA par mois)
+          ${Object.entries(Bg.salaires).map(([k, v]) => `<label>${esc(k)}${inp("salaires." + k, v, 5000)}</label>`).join("")}
+          <label>Coordinateur régional${inp("coordinateurs.salaire", Bg.coordinateurs.salaire, 5000)}</label>
+          <label>Mois payés par an${inp("moisSalaire", Bg.moisSalaire, 1)}</label>
+        </div>
+        <div class="sim-params"><b>Officiels</b> (FCFA par personne et par match)
+          ${Object.entries(Bg.officiels).map(([k, o]) => `<label>${esc(k)} (${o.nombre} par match)${inp("officiels." + k, o.prix, 500)}</label>`).join("")}
+        </div>
+        <div class="sim-params"><b>Assurance et équipement</b>
+          <label>Assurance par joueur${inp("assurance.joueur", A.joueur, 500)}</label>
+          <label>Assurance par adulte${inp("assurance.adulte", A.adulte, 500)}</label>
+          <label>Nombre de kits${inp("equipement.kits", E.kits, 1)}</label>
+          <label>Saisons d'amortissement${inp("equipement.amortissement", E.amortissement, 1)}</label>
+        </div>`)}`;
   }
 
   const VUES = { format: () => (sim.format === "B" ? vFormatB() : vFormat()), calendrier: vCalendrier, classements: vClassements, playoffs: () => (sim.format === "B" ? vPlayoffsB() : vPlayoffs()), deplacements: vDeplacements, finances: vFinances, budget: vBudget, comparer: vComparer };
@@ -680,10 +727,11 @@
     const g = e.target.closest("[data-genre]"); if (g) { genreVue = g.dataset.genre; render(); }
     const f = e.target.closest("[data-format]"); if (f) { etat.format = f.dataset.format; render(); }
   });
+  ov.addEventListener("toggle", (e) => { const d = e.target; if (d.dataset && d.dataset.volet) { if (d.open) voletsOuverts.add(d.dataset.volet); else voletsOuverts.delete(d.dataset.volet); } }, true);
   ov.addEventListener("change", (e) => {
     if (e.target.id === "sim-cat") { etat.categorie = e.target.value; render(); }
     if (["trj-a", "trj-b", "trj-n"].includes(e.target.id)) { trj[e.target.id.slice(4)] = e.target.id === "trj-n" ? Number(e.target.value) : e.target.value; ov.querySelector("#trj-out").innerHTML = boiteTrajet(); return; }
-    const bk = e.target.dataset.b; if (bk) { const v = Number(e.target.value); if (Number.isNaN(v)) return; const [k1, k2] = bk.split("."); if (k1 === "officiels") S.budget.officiels[k2].prix = v; else if (k1 === "coordinateurs") S.budget.coordinateurs[k2] = v; else if (k2) S.budget[k1][k2] = v; else S.budget[k1] = v; return setTimeout(render); }
+    const bk = e.target.dataset.b; if (bk) { const v = Number(e.target.value); if (Number.isNaN(v)) return; const [k1, k2] = bk.split("."); if (k1 === "officiels") S.budget.officiels[k2].prix = v; else if (k2) S.budget[k1][k2] = v; else S.budget[k1] = v; return setTimeout(render); }
     const tk = e.target.dataset.t; if (tk) { S.transport[tk] = tk === "mode" ? e.target.value : Number(e.target.value); return setTimeout(render); }
     const p = e.target.dataset.p; if (p) { if (e.target.type === "checkbox") { S[p] = e.target.checked; return render(); } const v = Number(e.target.value); if (!Number.isNaN(v)) { S[p] = v; render(); } }
   });
@@ -694,7 +742,7 @@
     if (e.target.closest("#prop-sim")) { etat.format = "A"; onglet = "format"; ouvrir(); }
     if (e.target.closest("#prop-cmp")) { etat.format = "B"; onglet = "comparer"; ouvrir(); }
   });
-  window.TSIMAP_SIM = { coutTrajet, prixBillet,
+  window.TSIMAP_SIM = { coutTrajet, prixBillet, calcBudget,
     ouvrir, fermer, simuler: (cat, f) => simulerF(cat, f), bilan: (x) => bilan(x), equipes: EQUIPES, EQ, DIVS, DIV_COUL, kmRoute, fmtDate, fmt,
     categories: () => Object.keys(S.categories), etat, deplacements: (x) => deplacements(x), GENRES,
     ouvrirOnglet: (o, cat, fmt) => { if (cat) etat.categorie = cat; if (fmt) etat.format = fmt; onglet = o || onglet; ouvrir(); },

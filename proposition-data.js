@@ -204,8 +204,31 @@ window.TSIMAP_PROPOSITION = {
         "Officiel de table": { nombre: 3, prix: 3000 },
         "Statisticien": { nombre: 4, prix: 3000 },
       },
-      assurance: 0,                   // FCFA par saison : cotation à demander (0 = non chiffré)
-      equipement: 0,                  // FCFA : tables de marque, tablettes stats (0 = non chiffré)
+      // Assurance (proposition validée le 14 décembre 2026, à confirmer par devis d'assureurs au Bénin) :
+      // responsabilité civile + individuelle accident + assistance en déplacement, par personne et par saison.
+      assurance: {
+        joueur: 5000,                 // FCFA par joueur ou joueuse
+        adulte: 10000,                // FCFA par membre du staff, coordinateur ou officiel
+        remplacants: 0.2,             // officiels assurés en plus du samedi le plus chargé (20 % de remplaçants)
+        rcOrganisateur: 1000000,      // responsabilité civile de la ligue (forfait par saison)
+      },
+      // Équipement (proposition validée le 14 décembre 2026) : un kit par ville qui reçoit des matchs, plus réserve.
+      // Prix rendus au Bénin : prix relevés + 35 % de transport et de taxes pour le matériel importé.
+      equipement: {
+        kits: 25,                     // 22 villes + lieu du Final Four + 2 de réserve
+        tableau: 450000,              // tableau d'affichage portatif (Favero PS-M : 504 € HT)
+        tablettes: 2, tablette: 90000,    // tablettes pour les statistiques (Samsung Tab A11 : 88 800 FCFA)
+        petitMateriel: 50000,         // feuilles de match, plaquettes de fautes, flèche de possession, chronos, sifflets
+        ballons: 2, ballon: 35000,    // ballons de match (filles et garçons)
+        chrono24: 1500000,            // 2 plots 24 secondes, seulement au Final Four (Favero FS-24s-1B : 860 € HT pièce)
+        amortissement: 3,             // saisons sur lesquelles on répartit l'achat
+      },
+      sources: [
+        ["Favero PS-M, tableau portatif (504 € HT)", "https://favero.com/en3_pdf-12-1.pdf"],
+        ["Favero FS-24s-1B, plot 24 secondes (860 € HT)", "https://www.favero.com/fr3_pdf-302-3.pdf"],
+        ["Samsung Tab A11 sur Jumia (88 800 FCFA)", "https://www.jumia.ci/samsung-tab-a11-64gb-32304623.html"],
+        ["Assurance scolaire NSIA en Côte d'Ivoire (1 000 FCFA par an)", "https://www.koaci.com/article/2022/09/02/cote-divoire/societe/cote-divoire-rentree-scolaire-2022-2023-pour-couvrir-la-responsabilite-civile-de-leurs-enfants-des-parents-deleves-signent-une-convention-dassurance_162832.html"],
+      ],
     },
     nuitClub: 30000,                  // FCFA par nuit pour un club en déplacement (filles + garçons + staff) (décision du 11 décembre 2026)
 
