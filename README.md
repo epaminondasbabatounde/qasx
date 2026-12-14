@@ -70,7 +70,7 @@ Tout se trouve dans **`proposition-data.js`**, qui se modifie à la main et n'es
 - `clubs` : clubs, statuts et noms d'équipes ;
 - `nomsEquipes` : explication de chaque nom ;
 - `presentation` : textes du récit (le gras s'écrit `**comme ceci**`) ;
-- `simulation` : divisions, dates par catégorie, licence (25 000 FCFA), bourses OBSSU (10 par département, de 125 000 à 167 000 FCFA) et hypothèses de transport.
+- `simulation` : divisions, dates par catégorie, licence (50 000 FCFA), bourses OBSSU (10 par département, de 125 000 à 167 000 FCFA) et hypothèses de transport.
 
 ## Présenter et exporter
 

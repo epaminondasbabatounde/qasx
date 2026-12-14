@@ -167,7 +167,7 @@ window.TSIMAP_PROPOSITION = {
     { titre: "Les noms : la culture béninoise", conf: "Tous", communes: [],
       texte: "Les **15 noms de la Summer League** sont repris, et **15 nouveaux** les complètent, sur la même idée : **divinités et cours d'eau du Bénin**. Les noms suivent la carte : la Pendjari à Tanguiéta, l'Okpara à Parakou, le Mono à Lokossa, le lac Nokoué à Cotonou, les rois d'Abomey à Abomey. La ligue prolonge la Summer League et reste attachée à la Foundation." },
     { titre: "Comment la ligue fonctionne", conf: "Tous", communes: [],
-      texte: "Catégories **U13, U16, U18**, garçons et filles. L'OBSSU garde son championnat scolaire et laisse **les week-ends et les vacances** à la ligue. En année scolaire, les matchs se jouent **seulement le week-end, de 10h à 17h**. Saison de 4 mois : division, conférence, playoffs, finales. Licence à **25 000 FCFA** au lieu de 1 000. L'OBSSU finance **120 bourses** : **5 filles et 5 garçons par département**, de **125 000 à 167 000 FCFA** chacune, pour envoyer les meilleurs élèves des classes sportives en club. La Foundation apporte le concept et l'expertise." },
+      texte: "Catégories **U13, U16, U18**, garçons et filles. L'OBSSU garde son championnat scolaire et laisse **les week-ends et les vacances** à la ligue. En année scolaire, les matchs se jouent **seulement le week-end, de 10h à 17h**. Saison de 4 mois : division, conférence, playoffs, finales. Licence à **50 000 FCFA** au lieu de 1 000. L'OBSSU finance **120 bourses** : **5 filles et 5 garçons par département**, de **125 000 à 167 000 FCFA** chacune, pour envoyer les meilleurs élèves des classes sportives en club. La Foundation apporte le concept et l'expertise." },
     { titre: "Prochaines étapes", conf: "Tous", communes: [],
       texte: "Faire trancher les choix restants par les associations, présenter la proposition à la **Fédération**, puis ensemble à l'**OBSSU**. Objectif : lancer la ligue pour la **saison 2027-2028**." },
   ],
@@ -243,7 +243,7 @@ window.TSIMAP_PROPOSITION = {
     },
     qualifiesParDivision: 4,          // playoffs : les 4 premiers de chaque division
     finalFourLieu: "cotonou",         // hypothèse : lieu du Final Four national
-    licence: 25000,                   // FCFA par joueur
+    licence: 50000,                   // FCFA par joueur (décision du 14 décembre 2026)
     boursesParDepartement: 10,        // bourses OBSSU : 5 filles et 5 garçons par département (120 au total)
     bourseMin: 125000,                // FCFA par bourse (fourchette basse)
     bourseMax: 167000,                // FCFA par bourse (fourchette haute)
@@ -310,7 +310,7 @@ window.TSIMAP_PROPOSITION = {
     "Catégories U13, U16, U18. Chaque rencontre entre deux clubs : un match filles puis un match garçons, à la suite, sur le même terrain (un seul terrain par lieu, au plus 2 rencontres par jour).",
     "L'OBSSU libère week-ends et vacances scolaires ; 2 à 3 entraînements par semaine. Matchs avec déplacement le samedi de 10h à 17h ; le dimanche, seulement les derbies (clubs de la même ville) ; les visiteurs repartent le dimanche avant midi.",
     "Saison de 4 mois : division (Nord-Est / Nord-Ouest, Sud-Est / Sud-Ouest), conférence, playoffs, finales.",
-    "Licence à 25 000 FCFA (contre 1 000 aujourd'hui). Bourses OBSSU : 5 filles et 5 garçons par département, soit 120 bourses de 125 000 à 167 000 FCFA.",
+    "Licence à 50 000 FCFA (contre 1 000 aujourd'hui). Bourses OBSSU : 5 filles et 5 garçons par département, soit 120 bourses de 125 000 à 167 000 FCFA.",
     "Objectif : saison 2027-2028, sous réserve de l'accord de l'OBSSU.",
   ],
 
