@@ -560,7 +560,8 @@
   /* Budget de la saison : un résumé lisible d'abord, le détail dans des volets à déplier */
   const voletsOuverts = new Set();
   function calcBudget(format) {
-    const Bg = S.budget, cats = Object.keys(S.categories), nC = cats.length, A = Bg.assurance, E = Bg.equipement;
+    const Bg = S.budget, cats = Object.keys(S.categories), nC = cats.length, E = Bg.equipement;
+    const A = { ...Bg.assurance.niveaux[Bg.assurance.niveau], remplacants: Bg.assurance.remplacants };
     const nbStaff = Object.keys(Bg.salaires).length;
     const salaireClub = Object.values(Bg.salaires).reduce((a, b) => a + b, 0);
     const offMatch = Object.values(Bg.officiels).reduce((n, o) => n + o.nombre * o.prix, 0);
@@ -599,7 +600,7 @@
   }
 
   function vBudget() {
-    const Bg = S.budget, A = Bg.assurance, E = Bg.equipement;
+    const Bg = S.budget, E = Bg.equipement, AS = Bg.assurance, A = { ...AS.niveaux[AS.niveau], remplacants: AS.remplacants };
     const K = calcBudget(etat.format), { L, T } = K;
     const fmtNom = etat.format === "B" ? "format régional" : "format de la réunion";
     const M = (v) => `${(Math.round(v / 1e5) / 10).toLocaleString("fr-FR")} M`;
@@ -607,7 +608,7 @@
       ["Salaires du staff", T.staff, `${fmt(30 * K.nbStaff)} personnes, ${Bg.moisSalaire} mois`],
       ["Transport", T.transport, "prix réels (Baobab Express, gasoil)"],
       ["Officiels", T.officiels, `${fmt(T.matchs)} matchs × ${fmt(K.offMatch)}`],
-      ["Assurance", T.assurance, `${fmt(K.joueursCat * K.nC + K.adultes)} personnes assurées`],
+      ["Assurance", T.assurance, `niveau ${A.nom.toLowerCase()}, ${fmt(K.joueursCat * K.nC + K.adultes)} personnes`],
       ["Équipement", T.equipement, `achat de ${M(K.achat)} sur ${E.amortissement} saisons`],
       ["Hébergement", T.heberg, `${fmt(L.reduce((n, x) => n + x.b.nuitsTot, 0))} nuits × ${fmt(S.nuitClub)}`],
       ["Coordinateurs", T.coord, `${Bg.coordinateurs.nombre} × ${fmt(Bg.coordinateurs.salaire)} × ${Bg.moisSalaire} mois`],
@@ -659,12 +660,13 @@
         <tr class="sim-tot"><td><b>Personnes assurées</b></td>${L.map(() => "<td></td>").join("")}<td><b>${fmt(K.joueursCat * K.nC + K.adultes)}</b></td></tr>
       </table>`)}
 
-      ${volet("ass", "Assurance et équipement : le détail", `<table class="sim-t sim-budget">
+      ${volet("ass", "Assurance et équipement : le détail", `<div class="bud-niv">${Object.entries(AS.niveaux).map(([k, n]) => `<label class="${k === AS.niveau ? "on" : ""}"><input type="radio" name="niv" data-niv="${k}" ${k === AS.niveau ? "checked" : ""}><b>${n.nom}</b><span>${fcfa(n.joueur)} par joueur · ${fcfa(n.adulte)} par adulte</span><small>${esc(n.garanties)}</small></label>`).join("")}</div>
+      <table class="sim-t sim-budget">
         <tr><th>Assurance (par saison)</th><th>Nombre</th><th>Prix</th><th>Montant</th></tr>
         <tr><td>Joueurs et joueuses</td><td>${fmt(K.joueursCat * K.nC)}</td><td>${fcfa(A.joueur)}</td><td>${fcfa(K.joueursCat * K.nC * A.joueur)}</td></tr>
         <tr><td>Staff, coordinateurs et officiels (avec ${Math.round(A.remplacants * 100)} % de remplaçants)</td><td>${fmt(K.adultes)}</td><td>${fcfa(A.adulte)}</td><td>${fcfa(K.adultes * A.adulte)}</td></tr>
         <tr><td>Responsabilité civile de la ligue</td><td>1</td><td>forfait</td><td>${fcfa(A.rcOrganisateur)}</td></tr>
-        <tr class="sim-tot"><td><b>Total</b></td><td></td><td></td><td><b>${fcfa(T.assurance)}</b></td></tr>
+        <tr class="sim-tot"><td><b>Total (niveau ${esc(A.nom.toLowerCase())})</b></td><td></td><td></td><td><b>${fcfa(T.assurance)}</b></td></tr>
       </table>
       <table class="sim-t sim-budget">
         <tr><th>Équipement (achat)</th><th>Nombre</th><th>Prix</th><th>Montant</th></tr>
@@ -687,8 +689,8 @@
           ${Object.entries(Bg.officiels).map(([k, o]) => `<label>${esc(k)} (${o.nombre} par match)${inp("officiels." + k, o.prix, 500)}</label>`).join("")}
         </div>
         <div class="sim-params"><b>Assurance et équipement</b>
-          <label>Assurance par joueur${inp("assurance.joueur", A.joueur, 500)}</label>
-          <label>Assurance par adulte${inp("assurance.adulte", A.adulte, 500)}</label>
+          <label>Assurance par joueur (${esc(A.nom.toLowerCase())})${inp("niveau.joueur", A.joueur, 500)}</label>
+          <label>Assurance par adulte (${esc(A.nom.toLowerCase())})${inp("niveau.adulte", A.adulte, 500)}</label>
           <label>Nombre de kits${inp("equipement.kits", E.kits, 1)}</label>
           <label>Saisons d'amortissement${inp("equipement.amortissement", E.amortissement, 1)}</label>
         </div>`)}`;
@@ -731,7 +733,8 @@
   ov.addEventListener("change", (e) => {
     if (e.target.id === "sim-cat") { etat.categorie = e.target.value; render(); }
     if (["trj-a", "trj-b", "trj-n"].includes(e.target.id)) { trj[e.target.id.slice(4)] = e.target.id === "trj-n" ? Number(e.target.value) : e.target.value; ov.querySelector("#trj-out").innerHTML = boiteTrajet(); return; }
-    const bk = e.target.dataset.b; if (bk) { const v = Number(e.target.value); if (Number.isNaN(v)) return; const [k1, k2] = bk.split("."); if (k1 === "officiels") S.budget.officiels[k2].prix = v; else if (k2) S.budget[k1][k2] = v; else S.budget[k1] = v; return setTimeout(render); }
+    if (e.target.dataset.niv) { S.budget.assurance.niveau = e.target.dataset.niv; return setTimeout(render); }
+    const bk = e.target.dataset.b; if (bk) { const v = Number(e.target.value); if (Number.isNaN(v)) return; const [k1, k2] = bk.split("."); if (k1 === "officiels") S.budget.officiels[k2].prix = v; else if (k1 === "niveau") S.budget.assurance.niveaux[S.budget.assurance.niveau][k2] = v; else if (k2) S.budget[k1][k2] = v; else S.budget[k1] = v; return setTimeout(render); }
     const tk = e.target.dataset.t; if (tk) { S.transport[tk] = tk === "mode" ? e.target.value : Number(e.target.value); return setTimeout(render); }
     const p = e.target.dataset.p; if (p) { if (e.target.type === "checkbox") { S[p] = e.target.checked; return render(); } const v = Number(e.target.value); if (!Number.isNaN(v)) { S[p] = v; render(); } }
   });

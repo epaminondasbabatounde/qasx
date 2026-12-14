@@ -206,12 +206,18 @@ window.TSIMAP_PROPOSITION = {
       },
       // Assurance (proposition validée le 14 décembre 2026, à confirmer par devis d'assureurs au Bénin) :
       // responsabilité civile + individuelle accident + assistance en déplacement, par personne et par saison.
+      // Assurance : trois niveaux au choix (estimations, à confirmer par devis d'assureurs au Bénin).
+      // Responsabilité civile, individuelle accident et assistance en déplacement, par personne et par saison.
       assurance: {
-        joueur: 5000,                 // FCFA par joueur ou joueuse
-        adulte: 10000,                // FCFA par membre du staff, coordinateur ou officiel
+        niveau: "renforce",           // "minimum", "renforce" ou "complet"
+        niveaux: {
+          minimum:  { nom: "Minimum",  joueur: 5000,  adulte: 10000, rcOrganisateur: 1000000, garanties: "responsabilité civile et petits frais médicaux" },
+          renforce: { nom: "Renforcé", joueur: 10000, adulte: 20000, rcOrganisateur: 2000000, garanties: "frais médicaux jusqu'à environ 500 000 FCFA par blessé, invalidité, décès, assistance en déplacement" },
+          complet:  { nom: "Complet",  joueur: 15000, adulte: 25000, rcOrganisateur: 3000000, garanties: "frais médicaux plus élevés, invalidité, décès, rapatriement et assistance renforcée" },
+        },
         remplacants: 0.2,             // officiels assurés en plus du samedi le plus chargé (20 % de remplaçants)
-        rcOrganisateur: 1000000,      // responsabilité civile de la ligue (forfait par saison)
       },
+
       // Équipement (proposition validée le 14 décembre 2026) : un kit par ville qui reçoit des matchs, plus réserve.
       // Prix rendus au Bénin : prix relevés + 35 % de transport et de taxes pour le matériel importé.
       equipement: {
