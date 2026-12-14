@@ -813,3 +813,4 @@ body.pp-saison .leaflet-pane path.prop-link, body.pp-saison .leaflet-pane path.p
 .sim-t tr.sim-tot td { background: #f8fafc; border-top: 2px solid #e2e8f0; }
 .sim-budget td:last-child, .sim-budget th:last-child { text-align: right; white-space: nowrap; }
 .sim-ach { color: #b45309; font-style: italic; }
+.sim-calc { display: block; font-size: 11px; color: #64748b; font-weight: 400; margin-top: 1px; }

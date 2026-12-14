@@ -498,7 +498,7 @@
     return `<p class="sim-lead">Ce que la licence à <b>${fcfa(S.licence)}</b> et les bourses rapporteraient, comparé au transport et à l'hébergement. Par club : 3 catégories (U13, U16, U18), une équipe filles et une équipe garçons de ${S.joueursParEquipe} joueurs chacune, qui voyagent ensemble (${voyageurs()} personnes par déplacement, autocar loué ou billets de ligne aux prix réels). La Fédération garde ${S.partFederation} % (hypothèse).</p>
       <div class="sim-kpis">
         <div><b>${fmt(B.licTot)}</b><span>licences dans la ligue, ${fcfa(B.licTot * S.licence)} dont ${fcfa(B.licTot * S.licence * S.partFederation / 100)} pour la Fédération</span></div>
-        <div><b>${fmt(B.nbBourses)} bourses OBSSU</b><span>${S.boursesParDepartement / 2} filles et ${S.boursesParDepartement / 2} garçons par département, de ${fcfa(S.bourseMin)} à ${fcfa(S.bourseMax)}</span></div>
+        <div><b>${fmt(B.nbBourses)} bourses OBSSU</b><span>${S.boursesCategories.join(", ")} seulement : ${S.boursesParDepartement / 2} filles et ${S.boursesParDepartement / 2} garçons par département, de ${fcfa(S.bourseMin)} à ${fcfa(S.bourseMax)}</span></div>
         <div><b>${fcfa(B.transport)}</b><span>de transport (3 catégories)</span></div>
         <div><b>${fcfa(B.heberg)}</b><span>d'hébergement (3 catégories)</span></div>
         <div><b>${fcfa(B.solde)}</b><span>restent aux clubs (licences + bourses au montant bas − transport − hébergement)</span></div>
@@ -575,7 +575,7 @@
       const x = {
         c, sm, b, pic, matchs: sm.matchs.length,
         licClubs: lic * (1 - S.partFederation / 100), licFed: lic * S.partFederation / 100,
-        bourses: (b.nbBourses * S.bourseMin) / nC,
+        bourses: S.boursesCategories.includes(c) ? (b.nbBourses * S.bourseMin) / S.boursesCategories.length : 0,
         transport: b.transport / 3, heberg: b.heberg / 3,
         staff: (salaireClub * 30 * Bg.moisSalaire) / nC,
         coord: (Bg.coordinateurs.nombre * Bg.coordinateurs.salaire * Bg.moisSalaire) / nC,
@@ -588,10 +588,10 @@
       return x;
     });
     const T = Object.fromEntries(["matchs", "licClubs", "licFed", "bourses", "transport", "heberg", "staff", "coord", "officiels", "assurance", "equipement", "rec", "dep", "reste"].map((k) => [k, L.reduce((n, x) => n + x[k], 0)]));
-    const ligne = (label, k, o = {}) => `<tr class="${o.tot ? "sim-tot" : ""}"><td>${o.tot ? `<b>${label}</b>` : label}</td>${L.map((x) => `<td>${o.ach && !x[k] ? `<span class="sim-ach">à chiffrer</span>` : o.tot ? `<b class="${o.signe ? (x[k] < 0 ? "neg" : "pos") : ""}">${fcfa(x[k])}</b>` : fcfa(x[k])}</td>`).join("")}<td>${o.ach && !T[k] ? `<span class="sim-ach">à chiffrer</span>` : `<b class="${o.signe ? (T[k] < 0 ? "neg" : "pos") : ""}">${fcfa(T[k])}</b>`}</td></tr>`;
+    const ligne = (label, k, o = {}) => `<tr class="${o.tot ? "sim-tot" : ""}"><td>${o.tot ? `<b>${label}</b>` : label}</td>${L.map((x) => `<td>${o.ach && !x[k] ? `<span class="sim-ach">à chiffrer</span>` : o.tot ? `<b class="${o.signe ? (x[k] < 0 ? "neg" : "pos") : ""}">${fcfa(x[k])}</b>` : fcfa(x[k])}${o.detail ? `<small class="sim-calc">${o.detail(x)}</small>` : ""}</td>`).join("")}<td>${o.ach && !T[k] ? `<span class="sim-ach">à chiffrer</span>` : `<b class="${o.signe ? (T[k] < 0 ? "neg" : "pos") : ""}">${fcfa(T[k])}</b>`}</td></tr>`;
     const tete = (t) => `<tr><th>${t}</th>${L.map((x) => `<th>${x.c}</th>`).join("")}<th>Saison</th></tr>`;
     const inp = (k, v, step) => `<input type="number" data-b="${k}" value="${v}" step="${step}" min="0">`;
-    return `<p class="sim-lead">Budget de la saison, <b>${fmtNom}</b>, détaillé par catégorie et pour toute la saison. Chaque catégorie a son propre calendrier (environ 4 mois). Les salaires sont payés ${Bg.moisSalaire} mois par an : chaque catégorie en porte un tiers. Les bourses sont aussi réparties par tiers.</p>
+    return `<p class="sim-lead">Budget de la saison, <b>${fmtNom}</b>, détaillé par catégorie et pour toute la saison. Chaque catégorie a son propre calendrier (environ 4 mois). Les salaires sont payés ${Bg.moisSalaire} mois par an : chaque catégorie en porte un tiers. Les officiels sont payés au match : le coût suit le nombre de matchs de chaque catégorie. Les bourses OBSSU ne concernent que les ${S.boursesCategories.join(", ")}.</p>
       <div class="sim-kpis">
         <div><b>${fcfa(T.dep)}</b><span>de dépenses pour la saison${!Bg.assurance || !Bg.equipement ? " (sans l'assurance ni l'équipement, à chiffrer)" : ""}</span></div>
         <div><b>${fcfa(T.rec)}</b><span>de recettes : licences (part des clubs) et bourses OBSSU au montant bas</span></div>
@@ -601,15 +601,15 @@
       <h4>Recettes et dépenses</h4>
       <table class="sim-t sim-budget">
         ${tete("Recettes")}
-        ${ligne(`Licences, part des clubs (${fmt(joueursCat)} joueurs × ${fcfa(S.licence)} − ${S.partFederation} %)`, "licClubs")}
-        ${ligne("Bourses OBSSU (120 × " + fcfa(S.bourseMin) + ", réparties par tiers)", "bourses")}
+        ${ligne(`Licences, part des clubs (${fmt(joueursCat)} joueurs × ${fcfa(S.licence)} − ${S.partFederation} %)`, "licClubs", { detail: () => `${fmt(joueursCat)} × ${fmt(S.licence * (1 - S.partFederation / 100))}` })}
+        ${ligne(`Bourses OBSSU (${S.boursesCategories.join(", ")} seulement : ${fmt(L[0].b.nbBourses)} × ${fcfa(S.bourseMin)})`, "bourses", { detail: (x) => (S.boursesCategories.includes(x.c) ? "" : "pas de bourses") })}
         ${ligne("Total des recettes", "rec", { tot: true })}
         ${tete("Dépenses")}
         ${ligne("Transport des clubs (prix réels)", "transport")}
-        ${ligne(`Hébergement (${fcfa(S.nuitClub)} la nuit par club)`, "heberg")}
-        ${ligne(`Salaires du staff (30 clubs × ${fcfa(salaireClub)} par mois)`, "staff")}
+        ${ligne(`Hébergement (${fcfa(S.nuitClub)} la nuit par club)`, "heberg", { detail: (x) => `${fmt(x.b.nuitsTot)} nuits × ${fmt(S.nuitClub)}` })}
+        ${ligne(`Salaires du staff (30 clubs × ${fcfa(salaireClub)} par mois)`, "staff", { detail: () => `${fmt(Bg.moisSalaire / nC)} mois × ${fmt(salaireClub * 30)}` })}
         ${ligne(`Coordinateurs régionaux (${Bg.coordinateurs.nombre} × ${fcfa(Bg.coordinateurs.salaire)} par mois)`, "coord")}
-        ${ligne(`Officiels (${fcfa(offMatch)} par match)`, "officiels")}
+        ${ligne(`Officiels (${fcfa(offMatch)} par match : ${Object.entries(Bg.officiels).map(([k, o]) => `${o.nombre} ${k.toLowerCase().replace(/^(\S+)/, (w) => (o.nombre > 1 ? w + "s" : w))} à ${fmt(o.prix)}`).join(", ")})`, "officiels", { detail: (x) => `${fmt(x.matchs)} matchs × ${fmt(offMatch)}` })}
         ${ligne("Assurance", "assurance", { ach: true })}
         ${ligne("Équipement (tables de marque, tablettes)", "equipement", { ach: true })}
         ${ligne("Total des dépenses", "dep", { tot: true })}

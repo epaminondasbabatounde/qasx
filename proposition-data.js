@@ -245,6 +245,7 @@ window.TSIMAP_PROPOSITION = {
     finalFourLieu: "cotonou",         // hypothèse : lieu du Final Four national
     licence: 50000,                   // FCFA par joueur (décision du 14 décembre 2026)
     boursesParDepartement: 10,        // bourses OBSSU : 5 filles et 5 garçons par département (120 au total)
+    boursesCategories: ["U13"],       // l'OBSSU ne finance des bourses que pour les U13 (pas de bourses U16 ni U18)
     bourseMin: 125000,                // FCFA par bourse (fourchette basse)
     bourseMax: 167000,                // FCFA par bourse (fourchette haute)
     joueursParEquipe: 15,             // décision du 14 décembre 2026 (12 à 15 évoqués le 11 décembre)
