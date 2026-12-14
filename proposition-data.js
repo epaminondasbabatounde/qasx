@@ -183,13 +183,36 @@ window.TSIMAP_PROPOSITION = {
       "Sud-Ouest":  ["TOHOSSOU KINGS", "XEVIOSO ARTISANS", "SAKPATA EARTHSHAKERS", "DAMBALLAH WISDOM", "MONO MARINERS", "AGBÉ TIDES", "MAWU SUNRAYS", "LISSA RAINBOWS"],
       "Sud-Est":    ["NOKOUÉ FISHERS", "GLETI SCHOLARS", "OLOKUN DEPTHS", "OUÉMÉ CURRENTS", "OSUN HEALERS", "NAÉTÉ PEARLS", "YEWA GUARDIANS"],
     },
-    nuitClub: 150000,                 // FCFA par nuit pour un club en déplacement (filles + garçons + staff, environ 30 personnes) (hypothèse)
+    /* BUDGET DE LA SAISON (onglet « Budget de la saison » : les 3 catégories cumulées)
+     * Réunion du 11 décembre 2026 : 6 personnes de staff par club, payées chaque mois ; un coach autour de 150 000 FCFA par mois.
+     * Les autres salaires sont des hypothèses à remplacer par la grille retenue. */
+    budget: {
+      // Grille validée le 14 décembre 2026. Salaires : FCFA par mois et par personne, un poste de chaque par club.
+      salaires: {
+        "Coach principal": 150000,
+        "Assistant coach": 80000,
+        "Team manager": 80000,
+        "Préparateur physique": 70000,
+        "Créateur de contenu": 60000,
+        "Journaliste": 60000,
+      },
+      moisSalaire: 12,                // toute l'année : chaque catégorie occupe environ 4 mois
+      coordinateurs: { nombre: 4, salaire: 100000 },   // un responsable par division, FCFA par mois
+      // Officiels payés au match (FCFA par personne et par match). Barème à vérifier avec le comité des arbitres.
+      officiels: {
+        "Arbitre de champ": { nombre: 3, prix: 5000 },
+        "Officiel de table": { nombre: 3, prix: 3000 },
+        "Statisticien": { nombre: 4, prix: 3000 },
+      },
+      assurance: 0,                   // FCFA par saison : cotation à demander (0 = non chiffré)
+      equipement: 0,                  // FCFA : tables de marque, tablettes stats (0 = non chiffré)
+    },
+    nuitClub: 30000,                  // FCFA par nuit pour un club en déplacement (filles + garçons + staff) (décision du 11 décembre 2026)
 
     /* FORMAT ALTERNATIF « régional » (proposition pour réduire les coûts, non décidé en réunion).
      * Les clubs proches forment 8 poules de 3 ou 4 et jouent en aller-retour (le samedi, derbies le dimanche).
      * Deux poules voisines forment une zone : matchs contre la poule voisine, puis tournoi de zone.
      * Final Four au centre du pays. */
-    formatC: { journeesConference: 0, qualifiesParDivision: 2, finalFourLieu: "dassa-zoume", proximiteKm: 120 },   // option 3 : format réunion allégé
     formatB: {
       poules: {
         "Poule Atacora":          ["PENDJARI RANGERS", "AZIZA HUNTERS", "OYA STORMS"],
@@ -224,10 +247,42 @@ window.TSIMAP_PROPOSITION = {
     boursesParDepartement: 10,        // bourses OBSSU : 5 filles et 5 garçons par département (120 au total)
     bourseMin: 125000,                // FCFA par bourse (fourchette basse)
     bourseMax: 167000,                // FCFA par bourse (fourchette haute)
-    joueursParEquipe: 12,             // hypothèse
+    joueursParEquipe: 15,             // décision du 14 décembre 2026 (12 à 15 évoqués le 11 décembre)
     partFederation: 20,               // % de la licence pour la Fédération (hypothèse : « la FED prend une partie »)
-    coutKm: 400,                      // FCFA par km et par véhicule (hypothèse)
-    busParDeplacement: 1,             // véhicules par déplacement : filles et garçons d'un club voyagent ensemble (hypothèse : un car)
+    /* TRANSPORT (mis à jour le 11 décembre 2026 avec les prix réels relevés en ligne)
+     * Deux façons de faire voyager un club (filles + garçons + staff, 2 × 15 joueurs + 6 staff) :
+     *  - "location" : un autocar loué avec chauffeur pour le club. Coût = carburant (km × consommation × prix du gasoil)
+     *                 + forfait par jour (car + chauffeur). Le gasoil est au prix officiel ; le forfait est une hypothèse
+     *                 à confirmer par devis (Baobab Express propose la location de bus sur devis).
+     *  - "billets"  : chaque personne achète un billet sur les lignes régulières (Baobab Express, ATT...).
+     *                 Prix réel quand la ligne existe (grille Baobab Express ci-dessous), sinon estimé avec la formule
+     *                 base + prix par km, calée sur cette même grille.
+     *  - "auto"     : pour chaque déplacement, l'option la moins chère. */
+    transport: {
+      mode: "auto",                   // "auto", "location" ou "billets"
+      staff: 6,                       // staff qui voyage avec le club ; personnes par déplacement = 2 × joueursParEquipe + staff = 36
+      gasoil: 765,                    // FCFA le litre, prix officiel à la pompe depuis le 8 octobre 2026
+      conso: 30,                      // litres aux 100 km pour un autocar de 40 places (hypothèse)
+      forfaitJour: 150000,            // FCFA par jour pour le car et le chauffeur, hors carburant (hypothèse, à confirmer par devis)
+      billetBase: 1000,               // estimation d'un billet : base + prix par km, arrondi à 500 FCFA
+      billetKm: 15,                   //   (calée sur la grille Baobab Express : Cotonou-Parakou 7 500, Cotonou-Malanville 11 500...)
+      // Billets réels relevés (FCFA, aller simple, par personne). Clés : communes, dans un sens ou dans l'autre.
+      billets: {
+        "cotonou|parakou": 7500, "cotonou|natitingou": 8500, "cotonou|djougou": 8000, "cotonou|kandi": 10000,
+        "cotonou|malanville": 11500, "cotonou|n-dali": 8500, "porto-novo|parakou": 7500, "porto-novo|kandi": 10000,
+        "porto-novo|malanville": 12500, "porto-novo|n-dali": 9000, "lokossa|parakou": 7500, "lokossa|malanville": 10000,
+        "lokossa|kandi": 9500, "lokossa|natitingou": 9500, "azove|parakou": 6000, "azove|kandi": 8500, "azove|tanguieta": 9500,
+        "come|parakou": 8000, "come|kandi": 10000, "come|natitingou": 10500, "come|save": 7000, "bohicon|kandi": 9000,
+        "bohicon|natitingou": 8000, "pobe|kandi": 8500, "bassila|parakou": 3500, "natitingou|parakou": 3500,
+        "malanville|tanguieta": 15000, "kandi|tanguieta": 12000,
+      },
+      sources: [
+        ["Baobab Express, lignes et tarifs", "https://baobabexpress.org/travelline"],
+        ["Baobab Express, location de bus (sur devis)", "https://baobabexpress.org/services/travel/location/terms"],
+        ["Parakou Transport Hub (ATT Cotonou-Parakou environ 7 000 FCFA)", "https://way4i.com/parakou-transport-hub/"],
+        ["Prix du gasoil au Bénin (765 FCFA depuis le 8 octobre 2026)", "https://blog.iambeezy.app/fr/prix-essence-benin-station-mini-station-kpayo-750-850-fcfa/"],
+      ],
+    },
     vitesseBus: 50,                   // km/h moyens sur route (hypothèse)
     facteurRoute: 1.3,                // distance route ≈ distance à vol d'oiseau × 1,3
     // Horaires : en année scolaire, matchs seulement le week-end, de 10h à 17h.

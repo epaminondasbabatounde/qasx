@@ -796,3 +796,20 @@ body.pp-saison .leaflet-pane path.prop-link, body.pp-saison .leaflet-pane path.p
 .prop-card-c .prop-cats button { border-color: #bbf7d0; background: #f0fdf4; }
 .prop-card-c .prop-cats button:hover { background: #15803d; border-color: #15803d; }
 .sim-cmp small.pos, .sim-cmp small.neg { font-size: 11px; }
+/* Simulateur de trajet */
+.trj { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: start; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; margin: 6px 0 10px; }
+.trj-form { display: flex; flex-direction: column; gap: 10px; }
+.trj-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #475569; font-weight: 600; }
+.trj-form select { font: inherit; font-size: 14px; padding: 7px 8px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #0f172a; }
+.trj-res { display: flex; flex-direction: column; gap: 8px; }
+.trj-kpi b { font-size: 20px; color: #0f172a; } .trj-kpi span { margin-left: 8px; color: #64748b; font-size: 13px; }
+.trj-opt { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 12px; }
+.trj-opt b { font-weight: 600; font-size: 14px; } .trj-opt small { display: block; font-weight: 400; color: #64748b; font-size: 12px; margin-top: 2px; }
+.trj-opt strong { font-size: 15px; white-space: nowrap; } .trj-opt em { font-style: normal; font-size: 11px; font-weight: 700; color: #fff; background: #15803d; border-radius: 99px; padding: 2px 8px; }
+.trj-opt.on { border-color: #86efac; background: #f0fdf4; }
+.trj-tot { text-align: right; font-size: 15px; padding-top: 2px; } .trj-tot b { font-size: 18px; }
+.sim-src a { color: #0369a1; }
+@media (max-width: 760px) { .trj { grid-template-columns: 1fr; } }
+.sim-t tr.sim-tot td { background: #f8fafc; border-top: 2px solid #e2e8f0; }
+.sim-budget td:last-child, .sim-budget th:last-child { text-align: right; white-space: nowrap; }
+.sim-ach { color: #b45309; font-style: italic; }

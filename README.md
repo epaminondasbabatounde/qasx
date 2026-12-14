@@ -32,16 +32,6 @@ Le bouton **★ Proposition Foundation** (en haut à droite) ouvre le panneau de
 - Pendant ces deux présentations : ⏸ Pause / ▶ Lecture (ou Espace), ◀ et Suivant ▶ (ou ← →), les points pour sauter à une étape, ⛶ pour le plein écran, Échap ou ✕ Quitter pour sortir. Chaque étape dure le temps de lire son texte (environ 3 mots par seconde, réglable avec `MOTS_PAR_SECONDE` dans `proposition.js`).
 - **Simulation détaillée de la saison** : la simulation détaillée en 6 onglets (Format, Calendrier, Classements, Playoffs et finales, Déplacements, Finances). Le bouton « ▶ Voir cette saison sur la carte » lance l'animation de la catégorie affichée, et « Tirer d'autres scores » refait un tirage. Lien direct : `index.html#simulation`.
 
-### Option 3 : format de la réunion allégé
-
-Troisième carte du panneau, « Option 3 : le format de la réunion, allégé ». On garde la structure décidée en réunion (2 conférences, les 4 mêmes divisions, playoffs, Final Four) et on retire ce qui coûte le plus :
-- **pas de phase de conférence** (les longs trajets vers l'autre division) ;
-- **matchs de proximité** sur les samedis libres : contre un voisin de l'autre division à moins de `proximiteKm` km, hors classement ;
-- **playoffs courts** : les 2 premiers de chaque division, demi-finales croisées chez le 1er, finale de conférence ;
-- **Final Four au centre** (Dassa-Zoumè, hypothèse).
-
-Réglages : `proposition-data.js`, partie `simulation.formatC`. Liens directs : `index.html#saison-U13-allege` (ou U16, U18). L'onglet « Comparer les 3 formats » des tableaux met les trois options côte à côte.
-
 ### Format alternatif : championnat régional (optionnel)
 
 Le panneau propose un **troisième bouton**, « Format alternatif : championnat régional ». C'est une autre façon d'organiser la compétition pour réduire les coûts ; elle n'a pas été décidée en réunion.
@@ -126,3 +116,15 @@ Sans `CARTE_PASSWORD`, le conteneur refuse de démarrer. L'Excel source et les o
 ## Services externes
 
 Fond de carte © OpenStreetMap ; vue 3D MapLibre GL + OpenFreeMap ; itinéraires OSRM (démo). Contour du Bénin : Natural Earth (domaine public). Limites des départements : geoBoundaries (CC BY 4.0).
+
+### Transport aux prix réels (mise à jour du 11 décembre 2026)
+
+Le coût de chaque déplacement n'est plus un forfait au kilomètre. Pour chaque trajet, la simulation compare :
+- **un autocar loué avec chauffeur** : carburant (km aller-retour × `conso` L/100 km × prix du `gasoil`, 765 FCFA le litre depuis le 8 octobre 2026) + `forfaitJour` par jour (car + chauffeur, hypothèse à confirmer par devis) ;
+- **des billets** pour les `personnes` du club (30 : 24 joueurs et 6 staff) : tarif réel Baobab Express quand la ligne existe (table `billets`), sinon estimation `billetBase` + `billetKm` × km, calée sur la même grille.
+
+`mode` : `"auto"` (le moins cher par trajet), `"location"` ou `"billets"`. Tout se règle dans `proposition-data.js`, partie `simulation.transport`, et dans l'onglet Finances. L'onglet Déplacements contient un **simulateur de trajet** (départ, arrivée, nuits) et la liste des sources.
+
+### Budget de la saison (onglet des tableaux)
+
+Détail par catégorie (U13, U16, U18) et pour toute la saison : recettes (licences, bourses), dépenses (transport, hébergement, salaires du staff, coordinateurs régionaux, officiels payés au match), activité et personnes mobilisées. Grille validée le 14 décembre 2026 : 15 joueurs par équipe ; coach 150 000, assistant coach 80 000, team manager 80 000, préparateur physique 70 000, créateur de contenu 60 000, journaliste 60 000 FCFA par mois (12 mois) ; 4 coordinateurs à 100 000 FCFA par mois ; par match, 3 arbitres à 5 000, 3 officiels de table à 3 000 et 4 statisticiens à 3 000 FCFA. Assurance et équipement : « à chiffrer » tant qu'ils valent 0. Réglages : `proposition-data.js`, partie `simulation.budget`, ou directement dans l'onglet.
